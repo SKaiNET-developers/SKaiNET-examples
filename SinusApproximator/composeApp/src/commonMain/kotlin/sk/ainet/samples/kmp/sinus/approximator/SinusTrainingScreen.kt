@@ -122,6 +122,9 @@ fun SinusTrainingScreen(viewModel: SinusTrainingViewModel) {
                 color = Color(0xFF4CAF50),
                 style = MaterialTheme.typography.titleMedium
             )
+            trainingState.stoppedBy?.let { reason ->
+                Text("Ended at epoch ${trainingState.epoch}: $reason", style = MaterialTheme.typography.bodySmall)
+            }
             Button(
                 onClick = { viewModel.startTraining() },
                 modifier = Modifier.fillMaxWidth()

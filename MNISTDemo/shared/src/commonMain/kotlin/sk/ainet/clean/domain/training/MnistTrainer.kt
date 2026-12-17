@@ -12,7 +12,10 @@ import sk.ainet.lang.model.mnistMlp
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
+import sk.ainet.lang.nn.metrics.Accuracy
 import sk.ainet.lang.nn.optim.sgd
+import sk.ainet.lang.nn.training.Batch
+import sk.ainet.lang.nn.training.steps
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 
@@ -77,71 +80,31 @@ class MnistTrainer {
             }
         }
 
-        // Create batches
         val batches = createBatches(images, labels, batchSize)
+        val accuracy = Accuracy()
+        var lossSum = 0.0
 
-        for (epoch in 1..epochs) {
-            var totalLoss = 0f
-            var correctPredictions = 0
-            var totalSamples = 0
-
-            for ((batchImages, batchLabels) in batches) {
-                val currentBatchSize = batchImages.size
-
-                // Flatten all images into a single array for the batch
-                val inputData = FloatArray(currentBatchSize * 784)
-                for (i in 0 until currentBatchSize) {
-                    batchImages[i].copyInto(inputData, i * 784)
-                }
-
-                // Create one-hot encoded targets
-                val targetData = FloatArray(currentBatchSize * 10)
-                for (i in 0 until currentBatchSize) {
-                    targetData[i * 10 + batchLabels[i]] = 1f
-                }
-
-                val inputs = baseCtx.fromFloatArray<FP32, Float>(
-                    Shape(currentBatchSize, 784),
-                    FP32::class,
-                    inputData
-                )
-                val targets = baseCtx.fromFloatArray<FP32, Float>(
-                    Shape(currentBatchSize, 10),
-                    FP32::class,
-                    targetData
-                )
-
-                // Training step
-                val lossTensor = runner.step(trainCtx, inputs, targets)
-                totalLoss += lossTensor.data.get()
-                yield() // Yield after step
-
-                // Calculate accuracy
-                val predictions = model.forward(inputs, evalCtx)
-                yield() // Yield after forward
-                for (i in 0 until currentBatchSize) {
-                    val predicted = argmax(predictions, i, 10)
-                    if (predicted == batchLabels[i]) {
-                        correctPredictions++
-                    }
-                    if (i % 10 == 0) yield() // Yield during argmax loop
-                }
-                totalSamples += currentBatchSize
-                // Yield inside batch loop to keep UI responsive in single-threaded environments (like JS/Wasm)
-                yield()
-            }
-
-            val averageLoss = totalLoss / batches.size
-            val accuracy = correctPredictions.toFloat() / totalSamples
-
-            // Emit progress every epoch
-            emit(TrainingProgress(
-                epoch = epoch,
-                loss = averageLoss,
-                accuracy = accuracy,
-                isCompleted = (epoch == epochs)
-            ))
+        // Step by step and not `epochs(...)`, so that the UI gets a turn within an epoch where
+        // training shares its thread (JS/Wasm).
+        for (step in runner.steps(trainCtx, batches).take(epochs * batches.size)) {
+            lossSum += step.loss
             yield()
+
+            val (inputs, targets) = batches[step.step - 1]
+            accuracy.update(model.forward(inputs, evalCtx), targets, evalCtx)
+            yield()
+
+            if (step.endsEpoch) {
+                emit(TrainingProgress(
+                    epoch = step.epoch,
+                    loss = (lossSum / step.step).toFloat(),
+                    accuracy = accuracy.compute().toFloat(),
+                    isCompleted = (step.epoch == epochs)
+                ))
+                yield()
+                lossSum = 0.0
+                accuracy.reset()
+            }
         }
     }
 
@@ -163,19 +126,20 @@ class MnistTrainer {
         return argmax(output, 0, 10)
     }
 
+    /** The data in batches: images of shape `(N, 784)` with one-hot labels of shape `(N, 10)`. */
     private fun createBatches(
         images: List<FloatArray>,
         labels: List<Int>,
         batchSize: Int
-    ): List<Pair<List<FloatArray>, List<Int>>> {
-        val batches = mutableListOf<Pair<List<FloatArray>, List<Int>>>()
-        var i = 0
-        while (i < images.size) {
-            val end = minOf(i + batchSize, images.size)
-            batches.add(images.subList(i, end) to labels.subList(i, end))
-            i = end
+    ): List<Batch<FP32, Float>> = images.indices.chunked(batchSize) { samples ->
+        val inputs = FloatArray(samples.size * 784)
+        val targets = FloatArray(samples.size * 10)
+        samples.forEachIndexed { row, sample ->
+            images[sample].copyInto(inputs, row * 784)
+            targets[row * 10 + labels[sample]] = 1f
         }
-        return batches
+        baseCtx.fromFloatArray<FP32, Float>(Shape(samples.size, 784), FP32::class, inputs) to
+            baseCtx.fromFloatArray<FP32, Float>(Shape(samples.size, 10), FP32::class, targets)
     }
 
     companion object {
