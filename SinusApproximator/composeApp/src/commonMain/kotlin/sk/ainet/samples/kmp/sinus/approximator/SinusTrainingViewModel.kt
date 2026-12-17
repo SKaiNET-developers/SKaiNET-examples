@@ -14,11 +14,14 @@ import kotlinx.coroutines.launch
 import sk.ainet.app.samples.sinus.SinusTrainer
 import sk.ainet.app.samples.sinus.TrainedSinusCalculator
 
+/** The loss after [epoch]. Not every epoch is reported, so the epoch is kept with it. */
+data class LossPoint(val epoch: Int, val loss: Float)
+
 data class TrainingState(
     val epoch: Int = 0,
     val totalEpochs: Int = 1000,
     val currentLoss: Float = 0f,
-    val lossHistory: List<Float> = emptyList(),
+    val lossHistory: List<LossPoint> = emptyList(),
     val isTraining: Boolean = false,
     val isCompleted: Boolean = false,
     /** Why training ended before the last epoch, or `null` when it did not. */
@@ -55,7 +58,7 @@ class SinusTrainingViewModel : ViewModel() {
                         state.copy(
                             epoch = report.epoch,
                             currentLoss = report.loss.toFloat(),
-                            lossHistory = state.lossHistory + report.loss.toFloat(),
+                            lossHistory = state.lossHistory + LossPoint(report.epoch, report.loss.toFloat()),
                             stoppedBy = report.stoppedBy
                         )
                     }

@@ -10,15 +10,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import sk.ainet.ui.plot.*
 import kotlin.math.PI
 
 @Composable
 fun SinusTrainingScreen(viewModel: SinusTrainingViewModel) {
     val trainingState by viewModel.trainingState.collectAsState()
     val trainedModelUpdate by viewModel.trainedModelUpdate.collectAsState()
-    
-    // We want to show the current model performance on a plot
-    // We'll use a fixed angle for demonstration or maybe just show the whole curve
     
     Column(
         modifier = Modifier
@@ -33,6 +31,25 @@ fun SinusTrainingScreen(viewModel: SinusTrainingViewModel) {
             style = MaterialTheme.typography.headlineMedium
         )
 
+        Text(
+            text = "A small neural network learns the curve sin(x) from examples.",
+            style = MaterialTheme.typography.bodyMedium
+        )
+
+        Button(
+            onClick = { viewModel.startTraining() },
+            enabled = !trainingState.isTraining,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                when {
+                    trainingState.isTraining -> "Training..."
+                    trainingState.isCompleted -> "Train Further"
+                    else -> "Start Training"
+                }
+            )
+        }
+
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -40,97 +57,99 @@ fun SinusTrainingScreen(viewModel: SinusTrainingViewModel) {
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Progress: ${trainingState.epoch} / ${trainingState.totalEpochs}")
+                Text(statusOf(trainingState), style = MaterialTheme.typography.titleMedium)
                 LinearProgressIndicator(
-                    progress = { trainingState.epoch.toFloat() / trainingState.totalEpochs },
+                    // A run that ended early is finished too, so the bar is full.
+                    progress = {
+                        if (trainingState.isCompleted) 1f else trainingState.epoch.toFloat() / trainingState.totalEpochs
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                
-                // Manual rounding for KMP common code
-                val roundedLoss = try {
-                   val factor = 100000.0
-                   (kotlin.math.round(trainingState.currentLoss.toDouble() * factor) / factor).toString()
-                } catch(e: Exception) {
-                   trainingState.currentLoss.toString()
+                if (trainingState.stoppedBy != null) {
+                    Text(
+                        "Training ended early, because the error had stopped getting smaller.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
                 }
-                
-                Text("Current Loss: $roundedLoss")
-                
+
                 if (trainingState.lossHistory.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Loss History", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Error per epoch (lower is better), now ${rounded(trainingState.currentLoss)}",
+                        style = MaterialTheme.typography.titleSmall
+                    )
                     LossVisualization(
                         lossHistory = trainingState.lossHistory,
-                        totalEpochs = trainingState.totalEpochs,
+                        lastEpoch = if (trainingState.isCompleted) trainingState.epoch else trainingState.totalEpochs,
                         modifier = Modifier.fillMaxWidth().height(150.dp)
                     )
                 }
             }
         }
 
-        // Preview plot
         Card(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier.padding(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("Trained Model Visualization", style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                // Reusing SinusVisualization
-                // For the preview, we'll just show the trained model at a fixed position or ignore the others
-                val trainedValue = remember(trainedModelUpdate) { viewModel.trainedCalculator.calculate(PI.toFloat() / 4f) }
-                SinusVisualization(
-                    sliderValue = (PI.toFloat() / 4f), // Show at 45 degrees
-                    actualSinus = kotlin.math.sin(PI / 4.0),
-                    approximatedSinusMlp = 0f,
-                    approximatedSinusPretrained = 0f,
-                    approximatedSinusTrained = trainedValue,
-                    modifier = Modifier.height(150.dp)
-                )
-                
+                Text("What the model has learned", style = MaterialTheme.typography.titleMedium)
+                val learned = remember(trainedModelUpdate) { curve(viewModel.trainedCalculator::calculate) }
+                LearnedCurve(learned, modifier = Modifier.height(200.dp).fillMaxWidth())
                 Row(
-                   verticalAlignment = Alignment.CenterVertically,
-                   horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(modifier = Modifier.size(12.dp).background(Color(0xFF4CAF50)))
-                    Text("Trained Model", style = MaterialTheme.typography.bodySmall)
+                    Box(modifier = Modifier.size(12.dp).background(targetColor))
+                    Text("sin(x)", style = MaterialTheme.typography.bodySmall)
+                    Box(modifier = Modifier.size(12.dp).background(learnedColor))
+                    Text("Model", style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
-
-        if (!trainingState.isTraining && !trainingState.isCompleted) {
-            Button(
-                onClick = { viewModel.startTraining() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Start Training")
-            }
-        } else if (trainingState.isTraining) {
-            Button(
-                onClick = { /* Could add stop training */ },
-                enabled = false,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Training in progress...")
-            }
-        } else if (trainingState.isCompleted) {
-            Text(
-                "Training Completed!",
-                color = Color(0xFF4CAF50),
-                style = MaterialTheme.typography.titleMedium
-            )
-            trainingState.stoppedBy?.let { reason ->
-                Text("Ended at epoch ${trainingState.epoch}: $reason", style = MaterialTheme.typography.bodySmall)
-            }
-            Button(
-                onClick = { viewModel.startTraining() },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("Train Again")
-            }
-        }
     }
+}
+
+private val targetColor = Color.Gray
+private val learnedColor = Color(0xFF4CAF50)
+
+private fun statusOf(state: TrainingState): String = when {
+    state.isTraining -> "Epoch ${state.epoch} of ${state.totalEpochs}"
+    state.isCompleted -> "Finished after ${state.epoch} epochs"
+    else -> "Not trained yet"
+}
+
+private fun rounded(loss: Float): String = (kotlin.math.round(loss * 100000.0) / 100000.0).toString()
+
+/** [function] at 21 points between 0 and pi/2, the range the model is trained on. */
+private fun curve(function: (Float) -> Float): List<DataPoint> = List(21) { i ->
+    val x = i / 20f * (PI.toFloat() / 2f)
+    DataPoint(x, function(x))
+}
+
+/** The sine and the curve of the model in one plot. */
+@Composable
+private fun LearnedCurve(learned: List<DataPoint>, modifier: Modifier = Modifier) {
+    val target = remember { curve { kotlin.math.sin(it) } }
+    LinePlot(
+        series = listOf(DataSeries(target, targetColor), DataSeries(learned, learnedColor)),
+        modifier = modifier,
+        // A new model can be outside 0..1.
+        bounds = PlotBounds(
+            0f,
+            PI.toFloat() / 2f,
+            minOf(0f, learned.minOf { it.y }),
+            maxOf(1f, learned.maxOf { it.y })
+        ),
+        padding = PlotPadding(left = 40f, right = 10f, top = 10f, bottom = 25f),
+        xAxis = AxisConfig(
+            tickCount = 3,
+            labelFormatter = { x -> if (x < 0.1f) "0" else if (x < 1f) "π/4" else "π/2" }
+        ),
+        yAxis = AxisConfig(
+            tickCount = 3,
+            labelFormatter = { y -> (kotlin.math.round(y * 10f) / 10f).toString() }
+        )
+    )
 }
