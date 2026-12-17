@@ -10,13 +10,14 @@ import sk.ainet.lang.graph.DefaultGraphExecutionContext
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.optim.sgd
+import sk.ainet.lang.nn.training.steps
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
 
 /**
  * Trains the [TinyTransformer] on the tokenized corpus with the SKaiNET
- * training DSL: `training { model / loss / optimizer }` + `runner.step()`
+ * training DSL: `training { model / loss / optimizer }` + `runner.steps()`
  * on a TRAIN-phase graph execution context with a gradient tape.
  *
  * Mirrors the original KI-ENNA page: cross-entropy on next-token prediction
@@ -85,33 +86,31 @@ class TinyTransformerTrainer(
             }
         }
 
-        for (epoch in 1..epochs) {
-            var lossSum = 0f
-            dataset.forEachIndexed { index, sample ->
-                val lossTensor = runner.step(trainCtx, sample.x, sample.y)
-                val rawLoss = lossTensor.data.get() as Float
-                // The MEAN reduction averages over all T positions including the
-                // zeroed pad rows; rescale so the reported loss is per real token,
-                // like the reference implementation.
-                val realCount = maxOf(1, sample.realTokenCount)
-                lossSum += rawLoss * contextLen / realCount
-                if (index % 8 == 7) yield()
-            }
+        val batches = dataset.map { it.x to it.y }
+        var lossSum = 0.0
+
+        // Step by step and not `epochs(...)`, so that the UI gets a turn within an epoch.
+        for (step in runner.steps(trainCtx, batches).take(epochs * batches.size)) {
+            // The MEAN reduction averages over all T positions including the
+            // zeroed pad rows; rescale so the reported loss is per real token,
+            // like the reference implementation.
+            val realCount = maxOf(1, dataset[step.step - 1].realTokenCount)
+            lossSum += step.loss * contextLen / realCount
+            if (step.step % 8 == 0) yield()
+            if (!step.endsEpoch) continue
 
             // Stable heatmap: always snapshot the first window (eval phase, no tape).
-            dataset.firstOrNull()?.let { probe -> model.forward(probe.x, evalCtx) }
-            val attention = dataset.firstOrNull()?.let { probe ->
-                AttentionSnapshot(probe.tokens, model.lastAttention.copyOf(), contextLen)
-            }
-
+            val probe = dataset.first()
+            model.forward(probe.x, evalCtx)
             emit(
                 TrainingProgress(
-                    epoch = epoch,
-                    loss = if (dataset.isEmpty()) 0f else lossSum / dataset.size,
-                    attention = attention,
-                    isCompleted = epoch == epochs,
+                    epoch = step.epoch,
+                    loss = (lossSum / step.step).toFloat(),
+                    attention = AttentionSnapshot(probe.tokens, model.lastAttention.copyOf(), contextLen),
+                    isCompleted = step.epoch == epochs,
                 )
             )
+            lossSum = 0.0
             yield()
         }
     }

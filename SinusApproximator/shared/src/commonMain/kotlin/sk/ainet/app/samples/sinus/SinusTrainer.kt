@@ -11,6 +11,9 @@ import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.optim.adamw
+import sk.ainet.lang.nn.training.EpochReport
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.FP32
 import kotlin.math.PI
@@ -35,7 +38,18 @@ class SinusTrainer {
     
     fun getModel() = model
 
-    fun train(epochs: Int = 1000, batchSize: Int = 64, lr: Double = 0.001): Flow<TrainingProgress> = flow {
+    /**
+     * Trains the model and reports every fifth epoch, the first and the last one.
+     *
+     * The run ends after [epochs] epochs, or earlier when the loss has not improved for [patience]
+     * epochs in a row. Then the last report says so in `stoppedBy`.
+     */
+    fun train(
+        epochs: Int = 1000,
+        batchSize: Int = 64,
+        lr: Double = 0.001,
+        patience: Int = 50,
+    ): Flow<EpochReport> = flow {
         val xValues = FloatArray(batchSize) { i ->
             (i.toFloat() / (batchSize - 1)) * (PI.toFloat() / 2f)
         }
@@ -56,20 +70,13 @@ class SinusTrainer {
             }
         }
 
-        val dataset = listOf(inputs to targets)
-
-        for (epoch in 1..epochs) {
-            var totalLoss = 0f
-            for ((x, y) in dataset) {
-                val lossTensor = runner.step(trainCtx, x, y)
-                totalLoss += (lossTensor.data.get() as Float)
+        runner.epochs(trainCtx, listOf(inputs to targets))
+            .untilNoImprovement(patience) { it.loss }
+            .take(epochs)
+            .filter { it.epoch % 5 == 0 || it.epoch == 1 || it.epoch == epochs || it.stoppedBy != null }
+            .forEach { report ->
+                emit(report)
+                yield() // lets the UI draw where training shares its thread (JS/Wasm)
             }
-
-            val averageLoss = totalLoss / dataset.size
-            if (epoch % 5 == 0 || epoch == 1 || epoch == epochs) {
-                emit(TrainingProgress(epoch, averageLoss, isCompleted = (epoch == epochs)))
-                yield()
-            }
-        }
     }
 }

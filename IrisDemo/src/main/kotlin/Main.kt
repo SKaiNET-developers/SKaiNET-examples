@@ -1,15 +1,18 @@
 package org.example
 
 import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.ExecutionContext
 import sk.ainet.context.Phase
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.DefaultGraphExecutionContext
-import sk.ainet.lang.nn.Module
-import sk.ainet.lang.nn.dsl.TrainingRunner
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CategoricalCrossEntropyLoss
+import sk.ainet.lang.nn.metrics.Accuracy
 import sk.ainet.lang.nn.optim.adam
+import sk.ainet.lang.nn.training.Batch
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.evaluate
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.relu
@@ -58,90 +61,31 @@ fun main() {
     }
 
     println("Training...")
-    val finalLoss = train(
-        baseCtx = baseCtx,
-        trainCtx = trainCtx,
-        runner = runner,
-        X = split.X_train,
-        y = split.Y_train,
-        epochs = EPOCHS
-    )
+    // One sample per step, as the batches of an epoch.
+    val samples = samplesOf(trainCtx, split.X_train, split.Y_train)
+    val finalLoss = runner.epochs(trainCtx, samples)
+        .take(EPOCHS)
+        .onEach { if (it.epoch % 10 == 0 || it.epoch == 1) println("Epoch ${it.epoch}, Loss: ${it.loss}") }
+        .last()
+        .loss
     println("Final Loss: $finalLoss")
 
-    val evalCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.EVAL
-    )
-
     println("Eval...")
-    val accuracy = evaluate(
-        baseCtx = baseCtx,
-        evalCtx = evalCtx,
-        model = model,
-        X = split.X_test,
-        y = split.Y_test
-    )
-    println("Test Accuracy: ${accuracy * 100}%")
+    val evaluation = runner.evaluate(trainCtx, listOf(split.X_test to split.Y_test), listOf(Accuracy()))
+    println("Test Accuracy: ${evaluation.metrics.getValue("accuracy") * 100}%")
 }
 
-fun train(
-    baseCtx: DirectCpuExecutionContext,
-    trainCtx: DefaultGraphExecutionContext,
-    runner: TrainingRunner<FP32, Float>,
-    X: Tensor<FP32, Float>,
-    y: Tensor<FP32, Float>,
-    epochs: Int = 10
-): Float {
-    val numSamples = X.shape.dimensions[0]
-    val numFeatures = X.shape.dimensions[1]
-    val numClasses = y.shape.dimensions[1]
-
-    var lastLoss = 0f
-    repeat(epochs) { epoch ->
-        var totalLoss = 0f
-        for (i in 0 until numSamples) {
-            val x = baseCtx.fromFloatArray<FP32, Float>(
-                Shape(1, numFeatures), FP32::class,
-                FloatArray(numFeatures) { f -> X.data[i, f] }
-            )
-            val target = trainCtx.fromFloatArray<FP32, Float>(
-                Shape(1, numClasses), FP32::class,
-                FloatArray(numClasses) { c -> y.data[i, c] }
-            )
-            val lossTensor = runner.step(trainCtx, x, target)
-            totalLoss += lossTensor.data.get()
-        }
-        lastLoss = totalLoss / numSamples
-        if ((epoch + 1) % 10 == 0 || epoch == 0) {
-            println("Epoch ${epoch + 1}, Loss: $lastLoss")
-        }
-    }
-    return lastLoss
-}
-
-fun evaluate(
-    baseCtx: DirectCpuExecutionContext,
-    evalCtx: DefaultGraphExecutionContext,
-    model: Module<FP32, Float>,
+/** The rows of [X] and [y], each as a batch with one sample. */
+fun samplesOf(
+    ctx: ExecutionContext,
     X: Tensor<FP32, Float>,
     y: Tensor<FP32, Float>
-): Float {
-    val numSamples = X.shape.dimensions[0]
-    val numFeatures = X.shape.dimensions[1]
-    val numClasses = y.shape.dimensions[1]
-
-    var correct = 0
-    for (i in 0 until numSamples) {
-        val sample = baseCtx.fromFloatArray<FP32, Float>(
-            Shape(1, numFeatures), FP32::class,
-            FloatArray(numFeatures) { f -> X.data[i, f] }
-        )
-        val output = model.forward(sample, evalCtx)
-        val predicted = (0 until numClasses).maxByOrNull { output.data[0, it] } ?: 0
-        val actual = (0 until numClasses).maxByOrNull { y.data[i, it] } ?: 0
-        if (predicted == actual) correct++
+): List<Batch<FP32, Float>> {
+    fun row(tensor: Tensor<FP32, Float>, i: Int): Tensor<FP32, Float> {
+        val size = tensor.shape.dimensions[1]
+        return ctx.fromFloatArray(Shape(1, size), FP32::class, FloatArray(size) { tensor.data[i, it] })
     }
-    return correct.toFloat() / numSamples
+    return List(X.shape.dimensions[0]) { row(X, it) to row(y, it) }
 }
 
 fun loadKaggleCsv(resourcePath: String): Pair<List<FloatArray>, List<FloatArray>> {

@@ -14,13 +14,18 @@ import kotlinx.coroutines.launch
 import sk.ainet.app.samples.sinus.SinusTrainer
 import sk.ainet.app.samples.sinus.TrainedSinusCalculator
 
+/** The loss after [epoch]. Not every epoch is reported, so the epoch is kept with it. */
+data class LossPoint(val epoch: Int, val loss: Float)
+
 data class TrainingState(
     val epoch: Int = 0,
     val totalEpochs: Int = 1000,
     val currentLoss: Float = 0f,
-    val lossHistory: List<Float> = emptyList(),
+    val lossHistory: List<LossPoint> = emptyList(),
     val isTraining: Boolean = false,
-    val isCompleted: Boolean = false
+    val isCompleted: Boolean = false,
+    /** Why training ended before the last epoch, or `null` when it did not. */
+    val stoppedBy: String? = null
 )
 
 class SinusTrainingViewModel : ViewModel() {
@@ -42,23 +47,26 @@ class SinusTrainingViewModel : ViewModel() {
                 isCompleted = false,
                 lossHistory = emptyList(),
                 epoch = 0,
-                currentLoss = 0f
+                currentLoss = 0f,
+                stoppedBy = null
             )
 
             trainer.train(epochs = _trainingState.value.totalEpochs)
                 .conflate()
-                .collect { progress ->
+                .collect { report ->
                     _trainingState.value = _trainingState.value.let { state ->
                         state.copy(
-                            epoch = progress.epoch,
-                            currentLoss = progress.loss,
-                            lossHistory = state.lossHistory + progress.loss,
-                            isCompleted = progress.isCompleted,
-                            isTraining = !progress.isCompleted
+                            epoch = report.epoch,
+                            currentLoss = report.loss.toFloat(),
+                            lossHistory = state.lossHistory + LossPoint(report.epoch, report.loss.toFloat()),
+                            stoppedBy = report.stoppedBy
                         )
                     }
                     _trainedModelUpdate.value++
                 }
+
+            // The end of the flow is the end of training, whether or not all epochs were needed.
+            _trainingState.value = _trainingState.value.copy(isTraining = false, isCompleted = true)
         }
     }
 }

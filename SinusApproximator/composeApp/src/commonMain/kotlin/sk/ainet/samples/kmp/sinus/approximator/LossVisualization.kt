@@ -10,25 +10,18 @@ import sk.ainet.ui.plot.*
 
 @Composable
 fun LossVisualization(
-    lossHistory: List<Float>,
-    totalEpochs: Int,
+    lossHistory: List<LossPoint>,
+    lastEpoch: Int,
     modifier: Modifier = Modifier
 ) {
     val color = MaterialTheme.colorScheme.error
 
     // Create data points from loss history
-    val points = lossHistory.mapIndexed { index, loss ->
-        DataPoint(index.toFloat(), loss)
-    }
+    val points = lossHistory.map { DataPoint(it.epoch.toFloat(), it.loss) }
 
     // Calculate bounds
-    val bounds = if (lossHistory.size >= 2) {
-        val maxLoss = lossHistory.maxOrNull() ?: 1f
-        val minLoss = lossHistory.minOrNull() ?: 0f
-        PlotBounds(0f, (totalEpochs - 1).toFloat().coerceAtLeast(1f), minLoss, maxLoss)
-    } else {
-        PlotBounds(0f, totalEpochs.toFloat().coerceAtLeast(1f), 0f, 1f)
-    }
+    val maxLoss = lossHistory.maxOfOrNull { it.loss }?.takeIf { it > 0f } ?: 1f
+    val bounds = PlotBounds(0f, lastEpoch.toFloat().coerceAtLeast(1f), 0f, maxLoss)
 
     LinePlot(
         series = listOf(DataSeries(points, color)),
