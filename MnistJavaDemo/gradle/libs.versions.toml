@@ -1,6 +1,7 @@
 [versions]
-skainet = "0.62.4"
-kotlin = "2.4.10"
+skainet = "0.68.0"
+skainet-vision = "0.1.0"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.10.2"
 kotlinx-io = "0.8.2"
 junit = "4.13.2"
@@ -14,9 +15,12 @@ skainet-data-api = { module = "sk.ainet.core:skainet-data-api-jvm", version.ref 
 skainet-data-simple = { module = "sk.ainet.core:skainet-data-simple-jvm", version.ref = "skainet" }
 skainet-data-transform = { module = "sk.ainet.core:skainet-data-transform-jvm", version.ref = "skainet" }
 skainet-io-core = { module = "sk.ainet.core:skainet-io-core-jvm", version.ref = "skainet" }
-skainet-io-image = { module = "sk.ainet.core:skainet-io-image-jvm", version.ref = "skainet" }
 skainet-io-gguf = { module = "sk.ainet.core:skainet-io-gguf-jvm", version.ref = "skainet" }
 skainet-compile-dag = { module = "sk.ainet.core:skainet-compile-dag-jvm", version.ref = "skainet" }
+
+# SKaiNET-vision (JVM artifacts): image input and image transforms, moved out of SKaiNET core
+skainet-vision-image = { module = "sk.ainet.vision:vision-image-jvm", version.ref = "skainet-vision" }
+skainet-vision-transform = { module = "sk.ainet.vision:vision-transform-jvm", version.ref = "skainet-vision" }
 
 # Kotlin runtime (needed for SKaiNET interop)
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }

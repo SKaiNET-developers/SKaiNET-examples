@@ -1,7 +1,7 @@
 plugins {
     java
     application
-    kotlin("jvm") version "2.4.10"
+    kotlin("jvm") version "2.5.0"
 }
 
 java {
@@ -23,9 +23,12 @@ dependencies {
     implementation(libs.skainet.data.simple)
     implementation(libs.skainet.data.transform)
     implementation(libs.skainet.io.core)
-    implementation(libs.skainet.io.image)
     implementation(libs.skainet.io.gguf)
     implementation(libs.skainet.compile.dag)
+
+    // SKaiNET-vision: image transforms (mnistPreprocessing) and PlatformBitmapImage
+    implementation(libs.skainet.vision.image)
+    implementation(libs.skainet.vision.transform)
 
     // Kotlin runtime (required for SKaiNET interop)
     implementation(libs.kotlin.stdlib)
