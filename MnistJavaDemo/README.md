@@ -5,7 +5,7 @@ A CLI MNIST digit detector written in Java 21, demonstrating JVM interoperabilit
 ## Prerequisites
 
 - **Java 21+** (with preview features)
-- **SKaiNET 0.62.4** -- resolved directly from Maven Central, no local publish needed
+- **SKaiNET 0.68.0** and **SKaiNET-vision 0.1.0** -- resolved directly from Maven Central, no local publish needed
 - **GGUF model file** -- a trained MNIST CNN model in GGUF format
 
 ## Usage
@@ -115,11 +115,15 @@ All artifacts are consumed from Maven Central with the `-jvm` suffix (Kotlin Mul
 - `skainet-lang-core-jvm` -- Tensor operations, Shape, DType
 - `skainet-lang-models-jvm` -- Module, sequential DSL
 - `skainet-backend-cpu-jvm` -- CPU execution context
-- `skainet-data-transform-jvm` -- `Transform<I,O>`, `mnistPreprocessing()`, image transforms
-- `skainet-io-image-jvm` -- `PlatformBitmapImage` / image-to-tensor conversion
+- `skainet-data-transform-jvm` -- `Transform<I,O>`, the general pipeline and tensor steps
 - `skainet-io-gguf-jvm` -- GGUF model file reader
 - `skainet-data-simple-jvm` -- MNIST dataset loader
 - `skainet-compile-dag-jvm` -- Graph execution context for inference
+
+The image code comes from [SKaiNET-vision](https://github.com/SKaiNET-developers/SKaiNET-vision), group `sk.ainet.vision`:
+
+- `vision-transform-jvm` -- `mnistPreprocessing()` and the image steps, which chain onto the same `Transform<I,O>` pipeline
+- `vision-image-jvm` -- `PlatformBitmapImage` / image-to-tensor conversion
 
 ## Running Tests
 

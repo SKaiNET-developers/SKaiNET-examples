@@ -1,11 +1,11 @@
 package sk.ainet.examples.mnist.pipeline;
 
 import sk.ainet.context.ExecutionContext;
-import sk.ainet.data.transform.ImageTransformDslKt;
 import sk.ainet.data.transform.ScaleAndShift;
 import sk.ainet.data.transform.Transform;
 import sk.ainet.lang.tensor.Tensor;
 import sk.ainet.lang.types.FP16;
+import sk.ainet.vision.transform.ImageTransformDslKt;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -14,7 +14,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 
 /**
- * Image processing pipeline that uses SKaiNET's transform API.
+ * Image processing pipeline that uses SKaiNET's transform API and the image
+ * steps of SKaiNET-vision.
  * <p>
  * Demonstrates Java to Kotlin interop with SKaiNET's {@code Transform<I,O>}
  * pipeline, including {@code mnistPreprocessing()} which chains:
@@ -37,7 +38,7 @@ public final class ImagePipeline {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Pipeline<String, Tensor> create(ExecutionContext ctx, boolean invert) {
-        // SKaiNET's mnistPreprocessing: resize(28,28) -> toTensor -> rescale(255) -> normalize(MNIST mean/std)
+        // SKaiNET-vision's mnistPreprocessing: resize(28,28) -> toTensor -> rescale(255) -> normalize(MNIST mean/std)
         // mnistPreprocessing is a top-level Kotlin function -> ImageTransformDslKt.mnistPreprocessing(ctx)
         Transform transform = ImageTransformDslKt.mnistPreprocessing(ctx);
 
