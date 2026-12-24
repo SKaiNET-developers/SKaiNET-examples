@@ -6,7 +6,7 @@ import sk.ainet.apps.kllama.chat.qwen.loadQwen
 import sk.ainet.apps.llm.OptimizedLLMMode
 import sk.ainet.apps.llm.OptimizedLLMRuntime
 import sk.ainet.apps.llm.generate
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.types.FP32
 
 sealed interface QwenSpikeResult {
@@ -29,7 +29,7 @@ suspend fun runQwenSpike(modelBytes: ByteArray): QwenSpikeResult =
     runQwenSpike(QwenModelSource.InMemory(modelBytes))
 
 suspend fun runQwenSpike(source: QwenModelSource): QwenSpikeResult {
-    val ctx = DirectCpuExecutionContext()
+    val ctx = CpuExecutionContext()
     val timeSource = TimeSource.Monotonic
 
     val model = try {

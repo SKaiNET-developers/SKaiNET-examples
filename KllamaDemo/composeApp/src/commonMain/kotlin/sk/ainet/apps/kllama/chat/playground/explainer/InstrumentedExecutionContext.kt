@@ -1,6 +1,6 @@
 package sk.ainet.apps.kllama.chat.playground.explainer
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.ExecutionObserver
 import sk.ainet.lang.nn.hooks.ForwardHooks
@@ -8,7 +8,7 @@ import sk.ainet.lang.nn.topology.ModuleNode
 import sk.ainet.lang.tensor.Tensor
 
 /**
- * Wraps a [DirectCpuExecutionContext] with [ForwardHooks] + [ExecutionObserver]
+ * Wraps a [CpuExecutionContext] with [ForwardHooks] + [ExecutionObserver]
  * capture. Used by the Transformer Explainer to peek inside the forward pass
  * one token at a time.
  *
@@ -48,7 +48,7 @@ class InstrumentedExecutionContext {
     private val hooks = CapturingForwardHooks(::captureEnabled)
     private val observer = CapturingExecutionObserver(::captureEnabled)
 
-    val ctx: ExecutionContext = DirectCpuExecutionContext(_hooks = hooks)
+    val ctx: ExecutionContext = CpuExecutionContext(_hooks = hooks)
 
     init {
         ctx.registerObserver(observer)

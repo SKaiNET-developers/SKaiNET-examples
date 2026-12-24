@@ -31,7 +31,7 @@ This sample is a Kotlin/SKaiNET port of the German educational page
 - The **NN DSL**: a custom `Module<FP32, Float>` built from differentiable `TensorOps`
   (`indexSelect` for embedding lookup, `matmul`, `transpose`, `softmax`), trained with the
   `training { model / loss / optimizer }` runner
-- `DefaultGraphExecutionContext(phase = Phase.TRAIN)` + `DefaultGradientTape` autodiff
+- `cpu.forTraining()` (a `RecordingExecutionContext` in the training phase) + `DefaultGradientTape` autodiff
 - `CrossEntropyLoss` with soft (one-hot) targets and the `sgd` optimizer
 - Only **`sk.ainet.core:*`** artifacts (via `sk.ainet:skainet-bom`) — the transformer is
   built from scratch; no `sk.ainet.transformers` dependency

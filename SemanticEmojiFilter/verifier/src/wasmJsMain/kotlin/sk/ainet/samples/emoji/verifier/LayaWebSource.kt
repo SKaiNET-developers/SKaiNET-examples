@@ -1,6 +1,6 @@
 package sk.ainet.samples.emoji.verifier
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.decisions.DecisionAdapter
 import sk.ainet.exec.wasm.WasmKernels
 import sk.ainet.exec.wasm.WasmSimd
@@ -73,7 +73,7 @@ class LayaWebSource(
         val agent = LayaModelLoader.load(
             files = files,
             weights = { sk.ainet.io.ByteArrayRandomAccessSource(chunks) },
-            ctx = DirectCpuExecutionContext(),
+            ctx = CpuExecutionContext(),
             exactGelu = true,
             weightFormFor = LayaWeightForms.q8_0For,
         )

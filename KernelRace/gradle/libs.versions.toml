@@ -11,19 +11,19 @@ composeHotReload = "1.2.0"
 # UnsatisfiedLinkError (getAdapterMaxTextureSize) at first render on macOS/Metal.
 composeMultiplatform = "1.11.1"
 # Must match the Kotlin version SKaiNET was built with.
-kotlin = "2.4.10"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinxIo = "0.9.1"
 # Matches the engine repo's own pin (gradle/libs.versions.toml). Used directly by
 # IosModelProvider: skainet-data-source is JVM-only (KtorRemoteDataSourceFetcher lives in
 # its jvmMain), so the iOS download path talks to Ktor's Darwin engine on its own.
 ktorClientCore = "3.5.2"
-# SKaiNET-transformers 0.63.0 is built against engine 0.62.x (0.62.1 fixes the native packed-kernel
-# bindings the Q8_0 lane uses on the desktop JVM; 0.62.2–0.62.4 run the dense FP32 kernels on every core,
+# SKaiNET-transformers 0.70.0 is built against engine 0.70.0 (since 0.62.1 the native packed-kernel
+# bindings the Q8_0 lane uses on the desktop JVM work; since 0.62.2–0.62.4 the dense FP32 kernels run on every core,
 # with AVX2/FMA tiles on x86-64, NEON tiles on arm64 and Accelerate on the macOS JVM); keep the two pins
 # moving together (the transformers release notes name the engine version).
-skainet = "0.62.4"
-skainet-transformers = "0.63.0"
+skainet = "0.70.0"
+skainet-transformers = "0.70.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

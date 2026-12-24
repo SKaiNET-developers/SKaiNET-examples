@@ -1,10 +1,8 @@
 package org.example
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CategoricalCrossEntropyLoss
@@ -25,7 +23,7 @@ const val EPOCHS = 100
 
 fun main() {
 
-    val baseCtx = DirectCpuExecutionContext()
+    val baseCtx = CpuExecutionContext()
 
     val (features, labels) = loadKaggleCsv("Iris.csv")
     val split = test_train_split(baseCtx, features, labels, testRatio = 0.2f)
@@ -36,11 +34,7 @@ fun main() {
     println("Y_train shape: ${split.Y_train.shape}")
     println("Y_test shape:  ${split.Y_test.shape}")
 
-    val trainCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
+    val trainCtx = baseCtx.forTraining()
 
     val model = sequential<FP32, Float>(trainCtx) {
         input(4)
@@ -132,7 +126,7 @@ data class TestTrainSplit(
 )
 
 fun test_train_split(
-    baseCtx: DirectCpuExecutionContext,
+    baseCtx: CpuExecutionContext,
     X: List<FloatArray>,
     y: List<FloatArray>,
     testRatio: Float = 0.1f

@@ -5,7 +5,7 @@ import kotlin.time.TimeSource
 import kotlinx.io.Buffer
 import kotlinx.io.buffered
 import kotlinx.io.files.SystemFileSystem
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.data.source.KtorRemoteDataSourceFetcher
 import sk.ainet.decisions.DecisionAdapter
 import sk.ainet.models.laya.LayaDecisionAdapter
@@ -28,7 +28,7 @@ class LayaFileSource(
         downloadMissing(onProgress)
         onProgress("building ${modelId} (FP32, exact GELU)…")
         val started = TimeSource.Monotonic.markNow()
-        val agent = loadLayaAgent(directory.path, DirectCpuExecutionContext())
+        val agent = loadLayaAgent(directory.path, CpuExecutionContext())
         logEvent("laya_loaded", "dir" to directory.path, "loadMs" to started.elapsedNow().inWholeMilliseconds)
         return LayaDecisionAdapter(agent, modelId)
     }

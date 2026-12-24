@@ -1,9 +1,9 @@
 package sk.ainet.app.samples.tinytransformer
 
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.trainStep
@@ -24,12 +24,8 @@ class TinyTransformerGradTest {
     fun oneTrainStepUpdatesAllParameters() {
         val contextLen = 4
         val vocabSize = 6
-        val baseCtx = DirectCpuExecutionContext()
-        val trainCtx = DefaultGraphExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.TRAIN,
-            createTapeFactory = { _ -> DefaultGradientTape() }
-        )
+        val baseCtx = CpuExecutionContext()
+        val trainCtx = baseCtx.forTraining()
         val model = TinyTransformer(vocabSize, contextLen, dModel = 8, ctx = trainCtx)
 
         val before = model.trainableParameters().map { p ->
@@ -69,12 +65,8 @@ class TinyTransformerGradTest {
     @Test
     fun attentionIsCausalAndNormalized() {
         val contextLen = 4
-        val baseCtx = DirectCpuExecutionContext()
-        val evalCtx = DefaultGraphExecutionContext(
-            baseOps = baseCtx.ops,
-            phase = Phase.EVAL,
-            createTapeFactory = { _ -> DefaultGradientTape() }
-        )
+        val baseCtx = CpuExecutionContext()
+        val evalCtx = baseCtx.recording { createTapeFactory = { _ -> DefaultGradientTape() } }
         val model = TinyTransformer(vocabSize = 6, contextLen = contextLen, dModel = 8, ctx = evalCtx)
         val x = evalCtx.fromFloatArray<FP32, Float>(
             Shape(contextLen), FP32::class, floatArrayOf(3f, 4f, 5f, 2f)

@@ -3,7 +3,7 @@ package sk.ainet.examples.mnist.interop;
 import kotlin.coroutines.Continuation;
 import kotlin.coroutines.EmptyCoroutineContext;
 import kotlinx.coroutines.BuildersKt;
-import sk.ainet.context.DirectCpuExecutionContext;
+import sk.ainet.context.CpuExecutionContext;
 import sk.ainet.context.ExecutionContext;
 
 /**
@@ -41,7 +41,7 @@ public final class KotlinBridge {
     /**
      * Creates a SKaiNET CPU execution context for tensor operations.
      */
-    public static DirectCpuExecutionContext createExecutionContext() {
-        return new DirectCpuExecutionContext();
+    public static CpuExecutionContext createExecutionContext() {
+        return new CpuExecutionContext();
     }
 }

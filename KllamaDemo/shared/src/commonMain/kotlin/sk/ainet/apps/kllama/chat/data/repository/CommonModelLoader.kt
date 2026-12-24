@@ -29,7 +29,7 @@ import sk.ainet.lang.nn.dsl.decoder.decoderMetadataFromGguf
 import sk.ainet.io.ByteArrayRandomAccessSource
 import sk.ainet.io.gguf.StreamingGGUFReader
 import sk.ainet.io.openRandomAccessSource
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.types.FP32
 
 /**
@@ -48,7 +48,7 @@ class CommonModelLoader : PlatformModelLoader {
     private var currentTokenizer: Tokenizer? = null
     private var currentWeights: DecoderGgufWeights<FP32, Float>? = null
     private var currentPath: String? = null
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     override suspend fun loadFromPath(path: String, format: ModelFormat): ModelLoadResult {
         return when (format) {

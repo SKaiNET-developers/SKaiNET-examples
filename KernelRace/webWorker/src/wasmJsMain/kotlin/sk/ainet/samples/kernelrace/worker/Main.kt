@@ -9,7 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.samples.kernelrace.engine.GenerativeEngine
 import sk.ainet.samples.kernelrace.engine.LlmEngine
 import sk.ainet.samples.kernelrace.model.ModelData
@@ -111,7 +111,7 @@ private suspend fun handleMessage(raw: String) {
                 postToMain("STATUS:Building runtime…")
                 val bytes = Base64.decode(base64)
                 workerLog("decoded ${bytes.size} bytes, calling LlmEngine.load")
-                engine = LlmEngine.load(DirectCpuExecutionContext(), ModelData.Bytes(bytes))
+                engine = LlmEngine.load(CpuExecutionContext(), ModelData.Bytes(bytes))
                 workerLog("LlmEngine.load returned, posting READY")
                 postToMain("READY")
             }

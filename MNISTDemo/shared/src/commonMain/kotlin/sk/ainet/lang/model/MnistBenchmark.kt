@@ -3,7 +3,7 @@ package sk.ainet.lang.model
 import sk.ainet.benchmark.BenchmarkRunner
 import sk.ainet.benchmark.benchmarkSuite
 import sk.ainet.clean.data.image.GrayScale28To28Image
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.types.FP32
 
@@ -12,7 +12,7 @@ fun createMnistBenchmarkSuite(
     cnnModel: Module<FP32, Float>,
     testImage: GrayScale28To28Image
 ) = benchmarkSuite("MNIST Classification") {
-    context { DirectCpuExecutionContext() }
+    context { CpuExecutionContext() }
     case("MLP inference") {
         warmup(5)
         iterations(50)

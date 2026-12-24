@@ -1,6 +1,6 @@
 package sk.ainet.samples.glove
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Tensor
@@ -12,7 +12,7 @@ import kotlin.random.Random
  * (steps 3–5 of `glove.md`). This class mirrors those sections of the article one-to-one:
  *
  * ```
- * val ctx = DirectCpuExecutionContext()
+ * val ctx = CpuExecutionContext()
  * val X = data<FP32, Float>(ctx) { tensor { shape(v, v) { fromArray(values) } } }
  * val scores = ctx.ops.matmul(W, ctx.ops.transpose(C))
  * ```
@@ -25,7 +25,7 @@ public class GloVeTensors(
     public val cooccurrences: Map<PairKey, Float>,
     public val embeddingDim: Int = 4,
     seed: Int = 42,
-    private val ctx: ExecutionContext = DirectCpuExecutionContext(),
+    private val ctx: ExecutionContext = CpuExecutionContext(),
 ) {
     private val vocabSize = vocab.size
 

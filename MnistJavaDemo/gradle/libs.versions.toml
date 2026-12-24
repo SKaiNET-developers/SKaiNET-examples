@@ -1,6 +1,6 @@
 [versions]
-skainet = "0.68.0"
-skainet-vision = "0.1.0"
+skainet = "0.70.0"
+skainet-vision = "0.1.2"
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.10.2"
 kotlinx-io = "0.8.2"

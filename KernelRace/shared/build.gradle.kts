@@ -43,7 +43,7 @@ kotlin {
             // composeApp's classpath — implementation-scoped constraints stay internal to
             // this module and leave downstream consumers with unversioned coordinates.
             api(project.dependencies.platform(libs.skainet.bom))
-            // api, not implementation: composeApp constructs DirectCpuExecutionContext (and
+            // api, not implementation: composeApp constructs CpuExecutionContext (and
             // reads ExecutionContext/FP32/etc.) directly, so these need to be on its classpath.
             api(libs.skainet.lang.core)
             api(libs.skainet.backend.cpu)

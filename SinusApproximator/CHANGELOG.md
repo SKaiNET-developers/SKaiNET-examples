@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Update to SKaiNET 0.68.0.
+- Update to SKaiNET 0.70.0 and Kotlin 2.5.0.
 - Training uses the run API of SKaiNET (`epochs`, `untilNoImprovement`) and reports `EpochReport`. It can end before
   the last epoch when the loss stops improving, and the Training screen shows the reason.
 

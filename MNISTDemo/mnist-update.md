@@ -106,12 +106,8 @@ Create `shared/src/commonMain/kotlin/sk/ainet/clean/domain/training/MnistTrainer
 
 ```kotlin
 class MnistTrainer {
-    private val baseCtx = DirectCpuExecutionContext()
-    private val trainCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
+    private val baseCtx = CpuExecutionContext()
+    private val trainCtx = baseCtx.forTraining()
 
     // CNN model definition using sequential DSL
     private val model = sequential<FP32, Float>(trainCtx) {

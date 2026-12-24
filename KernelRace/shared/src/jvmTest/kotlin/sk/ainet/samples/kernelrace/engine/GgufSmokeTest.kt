@@ -3,7 +3,7 @@ package sk.ainet.samples.kernelrace.engine
 import java.io.File
 import kotlin.test.Test
 import kotlinx.coroutines.test.runTest
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.samples.kernelrace.model.HF_FILE
 import sk.ainet.samples.kernelrace.model.ModelData
 
@@ -27,7 +27,7 @@ class GgufSmokeTest {
             return@runTest
         }
 
-        val ctx = DirectCpuExecutionContext()
+        val ctx = CpuExecutionContext()
         val engine = LlmEngine.load(ctx, ModelData.FilePath(cachedModel.path))
 
         val tokens = mutableListOf<String>()

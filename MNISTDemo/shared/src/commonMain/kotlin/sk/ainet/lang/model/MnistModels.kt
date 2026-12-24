@@ -3,11 +3,10 @@ package sk.ainet.lang.model
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import sk.ainet.clean.data.image.GrayScale28To28Image
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.context.observers.LatencyExecutionObserver
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
@@ -18,15 +17,12 @@ import sk.ainet.lang.types.FP32
  * Common utilities for MNIST models.
  */
 
-private val baseCtx = DirectCpuExecutionContext()
+private val baseCtx = CpuExecutionContext()
 val latencyObserver = LatencyExecutionObserver().also {
     baseCtx.registerObserver(it)
 }
 
-private val evalCtx = DefaultGraphExecutionContext(
-    baseOps = baseCtx.ops,
-    phase = Phase.EVAL
-)
+private val evalCtx = baseCtx.recording()
 
 /**
  * The MLP of this sample: 784 -> 500 -> 10 with parameters `fc1.*` and `fc2.*`. The pretrained

@@ -11,7 +11,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import sk.ainet.backend.api.kernel.KernelProvider
 import sk.ainet.backend.api.kernel.KernelRegistry
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.exec.kernel.ScalarKernelProvider
 import sk.ainet.samples.kernelrace.engine.GenerativeEngine
 import sk.ainet.samples.kernelrace.engine.LlmEngine
@@ -76,7 +76,7 @@ class KernelRaceApp : Application() {
             onProgress("Loading model…")
             val kernels = if (isScalarProcess || kernelMode == KernelMode.SCALAR) "scalar" else "neon"
             logEvent("model_load_start", "kernels" to kernels)
-            LlmEngine.load(DirectCpuExecutionContext(), model).also {
+            LlmEngine.load(CpuExecutionContext(), model).also {
                 if (isScalarProcess || kernelMode == KernelMode.SCALAR) {
                     // Android's platform ops factory re-registers ServiceLoader providers (JNI
                     // included) on every context creation, which defeats the onCreate pin.

@@ -3,10 +3,8 @@ package sk.ainet.app.samples.sinus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.yield
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.MSELoss
@@ -20,12 +18,8 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 class SinusTrainer {
-    private val baseCtx = DirectCpuExecutionContext()
-    private val trainCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
+    private val baseCtx = CpuExecutionContext()
+    private val trainCtx = baseCtx.forTraining()
 
     private val model = sequential<FP32, Float>(trainCtx) {
         input(1)

@@ -5,7 +5,7 @@ A CLI MNIST digit detector written in Java 21, demonstrating JVM interoperabilit
 ## Prerequisites
 
 - **Java 21+** (with preview features)
-- **SKaiNET 0.68.0** and **SKaiNET-vision 0.1.0** -- resolved directly from Maven Central, no local publish needed
+- **SKaiNET 0.70.0** and **SKaiNET-vision 0.1.2** -- resolved directly from Maven Central, no local publish needed
 - **GGUF model file** -- a trained MNIST CNN model in GGUF format
 
 ## Usage
@@ -96,7 +96,7 @@ This project demonstrates several patterns for calling Kotlin/SKaiNET APIs from 
 | Kotlin Pattern | Java Equivalent |
 |---|---|
 | Top-level function `mnistPreprocessing(ctx)` | `ImageTransformDslKt.mnistPreprocessing(ctx)` |
-| Extension function `tensor.softmax(dim)` | `TensorExtensionsKt.softmax(tensor, dim)` |
+| Extension function `tensor.softmax(dim)` | `TensorExtensionsKt.softmax(ctx, tensor, dim)` |
 | `object MNIST` singleton | `MNIST.INSTANCE.loadTest(config, continuation)` |
 | `suspend fun` (coroutines) | `BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE, block)` |
 | `inline reified fun sequential()` | Bridged via `ModelFactory.kt` (cannot call from Java) |

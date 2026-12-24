@@ -1,10 +1,11 @@
 package sk.ainet.app.samples.sinus
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
 import sk.ainet.context.observers.LatencyExecutionObserver
 import sk.ainet.execute.context.computation
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.model.dnn.mlp.pretrained.SinusApproximatorWandB
 import sk.ainet.lang.nn.definition
 import sk.ainet.lang.nn.network
@@ -96,7 +97,7 @@ class SineNN(private val ctx: ExecutionContext) {
 }
 
 class MLPSinusCalculator() : SinusCalculator {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val observer = LatencyExecutionObserver()
 
     init {
@@ -117,7 +118,7 @@ class MLPSinusCalculator() : SinusCalculator {
 }
 
 class TrainedSinusCalculator(val model: sk.ainet.lang.nn.Module<FP32, Float>) : SinusCalculator {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
 
     fun sk.ainet.lang.nn.Module<FP32, Float>.calcSine(ctx: ExecutionContext, angle: Float): Float {
         val model_: sk.ainet.lang.nn.Module<FP32, kotlin.Float> = this
@@ -129,7 +130,7 @@ class TrainedSinusCalculator(val model: sk.ainet.lang.nn.Module<FP32, Float>) : 
                             fromArray(floatArrayOf(angle))
                         }
                     }
-                }, sk.ainet.lang.graph.DefaultGraphExecutionContext(baseOps = ctx.ops, phase = sk.ainet.context.Phase.EVAL)
+                }, ctx.recording()
             ).data[0, 0]
         }
     }
@@ -141,7 +142,7 @@ class TrainedSinusCalculator(val model: sk.ainet.lang.nn.Module<FP32, Float>) : 
 }
 
 class PretrainedSinusCalculator() : SinusCalculator {
-    private val ctx = DirectCpuExecutionContext()
+    private val ctx = CpuExecutionContext()
     private val _model = SineNN(ctx)
 
     override fun calculate(angle: Float): Float = _model.calcSine(angle)

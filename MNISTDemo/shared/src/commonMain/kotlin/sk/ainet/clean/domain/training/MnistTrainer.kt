@@ -3,10 +3,9 @@ package sk.ainet.clean.domain.training
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.yield
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
-import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.context.CpuExecutionContext
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.model.exportWeightsToBytes
 import sk.ainet.lang.model.mnistMlp
 import sk.ainet.lang.nn.Module
@@ -27,17 +26,10 @@ import sk.ainet.lang.types.FP32
  * unchanged.
  */
 class MnistTrainer {
-    private val baseCtx = DirectCpuExecutionContext()
-    private val trainCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
+    private val baseCtx = CpuExecutionContext()
+    private val trainCtx = baseCtx.forTraining()
 
-    private val evalCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.EVAL
-    )
+    private val evalCtx = baseCtx.recording()
 
     private val model: Module<FP32, Float> = mnistMlp(trainCtx)
 

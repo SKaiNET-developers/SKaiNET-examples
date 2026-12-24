@@ -21,7 +21,7 @@ Maven Central, published out of
 [SKaiNET-cartridge-blueprints](https://github.com/SKaiNET-developers/SKaiNET-cartridge-blueprints):
 
 ```kotlin
-implementation("sk.ainet.cartridge:detection-yolov8-iree:0.2.2")   // opens, verifies, runs packs
+implementation("sk.ainet.cartridge:detection-yolov8-iree:0.6.0")   // opens, verifies, runs packs
 // brings sk.ainet.cartridge.profiles:yolo-v1 (the task-profile contract) transitively
 ```
 
