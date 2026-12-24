@@ -9,7 +9,7 @@ import sk.ainet.exec.kernel.PanamaVectorKernelProvider
  * PanamaVectorKernelProvider.isAvailable() directly — a static capability check, same
  * pattern as Android's JniKernelProvider.isAvailable() — avoids depending on KernelRegistry
  * being populated yet: ChatViewModel evaluates this at construction time, before
- * DirectCpuExecutionContext.create() has run (which is what triggers registry population via
+ * CpuExecutionContext.create() has run (which is what triggers registry population via
  * KernelServiceLoader.installAll()), so a registry query here would always see an empty
  * registry and report "scalar" regardless of what's actually about to run.
  */

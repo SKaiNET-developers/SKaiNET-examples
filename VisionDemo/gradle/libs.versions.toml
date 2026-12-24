@@ -9,15 +9,15 @@ android-targetSdk = "37"
 androidx-activityCompose = "1.12.2"
 camerax = "1.4.2"
 # The two cartridge artifacts out of SKaiNET-cartridge-blueprints move together.
-cartridge = "0.2.2"
+cartridge = "0.6.0"
 # Compose Multiplatform 1.12 (androidx compose 1.12) requires compileSdk 37.
 composeMultiplatform = "1.12.2"
-# Matches the Kotlin the cartridge artifacts (and SKaiNET 0.62.x) are compiled with.
-kotlin = "2.4.21"
+# Matches the Kotlin the cartridge artifacts (and SKaiNET 0.70.x) are compiled with.
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 # The engine under the cartridge runtime — resolved transitively, named here for the
 # "Powered by SKaiNET" line (generateBuildInfo in composeApp).
-skainet = "0.62.4"
+skainet = "0.70.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

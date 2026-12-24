@@ -3,10 +3,10 @@ package sk.ainet.app.samples.tinytransformer
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.yield
-import sk.ainet.context.DirectCpuExecutionContext
-import sk.ainet.context.Phase
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.forTraining
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.optim.sgd
@@ -31,17 +31,9 @@ class TinyTransformerTrainer(
     dModel: Int = EMBEDDING_DIM,
     seed: Int = 42,
 ) {
-    private val baseCtx = DirectCpuExecutionContext()
-    private val trainCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.TRAIN,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
-    private val evalCtx = DefaultGraphExecutionContext(
-        baseOps = baseCtx.ops,
-        phase = Phase.EVAL,
-        createTapeFactory = { _ -> DefaultGradientTape() }
-    )
+    private val baseCtx = CpuExecutionContext()
+    private val trainCtx = baseCtx.forTraining()
+    private val evalCtx = baseCtx.recording { createTapeFactory = { _ -> DefaultGradientTape() } }
 
     // Parameters must live on the training context so the tape sees them.
     val model = TinyTransformer(vocab.size, contextLen, dModel, trainCtx, seed)

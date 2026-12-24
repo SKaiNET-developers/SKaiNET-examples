@@ -23,7 +23,7 @@ import java.nio.file.Path;
  * Java interop patterns used:
  * <ul>
  *   <li>Top-level Kotlin functions via {@code ModelFactoryKt.createMnistCnn()}</li>
- *   <li>Extension functions via {@code TensorExtensionsKt.softmax(tensor, dim)}</li>
+ *   <li>Extension functions via {@code TensorExtensionsKt.softmax(ctx, tensor, dim)}</li>
  *   <li>Kotlin default params bridged via helper functions in ModelFactory.kt</li>
  * </ul>
  */
@@ -60,7 +60,7 @@ public final class InferencePipeline {
                 })
                 .addStep("argmax", (Tensor output) -> {
                     // Apply softmax: Kotlin extension function -> static method call
-                    var probs = TensorExtensionsKt.softmax(output, -1);
+                    var probs = TensorExtensionsKt.softmax(evalCtx, output, -1);
 
                     var probabilities = new float[10];
                     var maxIdx = 0;

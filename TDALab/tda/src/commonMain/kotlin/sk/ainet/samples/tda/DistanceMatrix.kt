@@ -1,6 +1,6 @@
 package sk.ainet.samples.tda
 
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.context.data
 import sk.ainet.lang.tensor.Shape
@@ -77,20 +77,23 @@ public class DistanceMatrix(public val size: Int, public val values: FloatArray)
          * and a `sqrt`. The `n × n` work runs in the backend's vectorised kernels instead of a
          * Kotlin loop. The result is symmetrised and the diagonal zeroed before use.
          */
-        public fun compute(points: PointCloud, ctx: ExecutionContext = DirectCpuExecutionContext()): DistanceMatrix {
+        public fun compute(points: PointCloud, ctx: ExecutionContext = CpuExecutionContext()): DistanceMatrix {
             val n = points.size
             if (n == 0) return DistanceMatrix(0, FloatArray(0))
             val centered = points.centered()
             val x: Tensor<FP32, Float> = data<FP32, Float>(ctx) {
                 tensor { shape(n, 2) { fromArray(centered.coords) } }
             }
-            val squares = (x * x).sum(1)                       // [n]      ‖xᵢ‖²
-            val col = squares.reshape(Shape(n, 1))            // [n, 1]
-            val row = squares.reshape(Shape(1, n))            // [1, n]
-            val gram = x.matmul(x.t())                        // [n, n]   xᵢ · xⱼ
-            val d2 = (col + row) - (2f * gram)                // broadcast to [n, n]
-            val d = ctx.ops.clamp(d2, 0f, Float.MAX_VALUE).sqrt()
-            val raw = d.data.copyToFloatArray()
+            // Tensor operators take the execution context as a context parameter.
+            val raw = context(ctx) {
+                val squares = (x * x).sum(1)                       // [n]      ‖xᵢ‖²
+                val col = squares.reshape(Shape(n, 1))            // [n, 1]
+                val row = squares.reshape(Shape(1, n))            // [1, n]
+                val gram = x.matmul(x.t())                        // [n, n]   xᵢ · xⱼ
+                val d2 = (col + row) - (2f * gram)                // broadcast to [n, n]
+                val d = ctx.ops.clamp(d2, 0f, Float.MAX_VALUE).sqrt()
+                d.data.copyToFloatArray()
+            }
             // Enforce the invariants exactly, independent of rounding in the kernel.
             for (i in 0 until n) {
                 raw[i * n + i] = 0f

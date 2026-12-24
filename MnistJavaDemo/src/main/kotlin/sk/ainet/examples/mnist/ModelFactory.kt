@@ -12,11 +12,10 @@
 package sk.ainet.examples.mnist
 
 import kotlinx.io.Buffer
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
-import sk.ainet.context.Phase
 import sk.ainet.io.gguf.GGUFReader
-import sk.ainet.lang.graph.DefaultGraphExecutionContext
+import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.sequential
 import sk.ainet.lang.tensor.Shape
@@ -24,17 +23,14 @@ import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.tensor.relu
 import sk.ainet.lang.types.FP32
 
-private val baseCtx = DirectCpuExecutionContext()
-private val evalCtx = DefaultGraphExecutionContext(
-    baseOps = baseCtx.ops,
-    phase = Phase.EVAL
-)
+private val baseCtx = CpuExecutionContext()
+private val evalCtx = baseCtx.recording()
 
 /**
  * Returns the shared execution context for tensor operations.
  * Use this from Java for creating input tensors.
  */
-fun getBaseContext(): DirectCpuExecutionContext = baseCtx
+fun getBaseContext(): CpuExecutionContext = baseCtx
 
 /**
  * Returns the shared graph execution context for model inference.

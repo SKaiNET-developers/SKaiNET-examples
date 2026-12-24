@@ -1,7 +1,7 @@
 package sk.ainet.samples.layamoe.engine
 
 import kotlin.time.TimeSource
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.lang.memory.plan.WeightForm
 import sk.ainet.lang.types.FP32
@@ -33,7 +33,7 @@ enum class WeightLane(val label: String) {
 class MixtureService(
     private val files: ModelFiles,
     val lane: WeightLane,
-    private val newContext: () -> ExecutionContext = { DirectCpuExecutionContext() },
+    private val newContext: () -> ExecutionContext = { CpuExecutionContext() },
 ) {
     var mixture: LayaMixtureAgent<FP32>? = null
         private set

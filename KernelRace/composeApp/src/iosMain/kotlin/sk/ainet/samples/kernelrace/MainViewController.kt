@@ -3,7 +3,7 @@ package sk.ainet.samples.kernelrace
 import androidx.compose.runtime.remember
 import androidx.compose.ui.window.ComposeUIViewController
 import platform.UIKit.UIViewController
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.samples.kernelrace.engine.LlmEngine
 import sk.ainet.samples.kernelrace.model.IosModelProvider
 import sk.ainet.samples.kernelrace.model.ModelData
@@ -17,7 +17,7 @@ fun MainViewController(): UIViewController = ComposeUIViewController {
         ChatViewModel(loadModel = { onProgress ->
             val model = IosModelProvider().resolve(onProgress) as ModelData.FilePath
             onProgress("Building runtime…")
-            LlmEngine.load(DirectCpuExecutionContext(), model)
+            LlmEngine.load(CpuExecutionContext(), model)
         })
     }
     App(viewModel = viewModel, skainetVersion = SKAINET_VERSION)

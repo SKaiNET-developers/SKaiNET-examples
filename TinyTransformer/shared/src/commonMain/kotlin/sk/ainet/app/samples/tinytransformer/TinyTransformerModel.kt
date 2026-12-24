@@ -79,24 +79,26 @@ class TinyTransformer(
         private set
 
     override fun onForward(input: Tensor<FP32, Float>, ctx: ExecutionContext): Tensor<FP32, Float> {
-        // Embedding lookup + learned positions: X = E[ids] + P  →  [T, d]
-        @Suppress("UNCHECKED_CAST")
-        val indices = input as Tensor<DType, *>
-        val embedded = ctx.ops.indexSelect(tokenEmbedding.value, indices, 0)
-        val x = embedded + positionEmbedding.value
+        return context(ctx) {
+            // Embedding lookup + learned positions: X = E[ids] + P  →  [T, d]
+            @Suppress("UNCHECKED_CAST")
+            val indices = input as Tensor<DType, *>
+            val embedded = ctx.ops.indexSelect(tokenEmbedding.value, indices, 0)
+            val x = embedded + positionEmbedding.value
 
-        // Attention without Q/K/V projections: A = softmax(X·Xᵀ/√d + mask)  →  [T, T]
-        val scores = x.matmul(x.t()) * attentionScale
-        val attention = (scores + causalMask).softmax(-1)
+            // Attention without Q/K/V projections: A = softmax(X·Xᵀ/√d + mask)  →  [T, T]
+            val scores = x.matmul(x.t()) * attentionScale
+            val attention = (scores + causalMask).softmax(-1)
 
-        // Copy the weights out eagerly for the heatmap; later parameter updates
-        // and tape operations must not be able to mutate the snapshot.
-        val t = contextLen
-        lastAttention = FloatArray(t * t) { idx -> attention.data.get(idx / t, idx % t) as Float }
+            // Copy the weights out eagerly for the heatmap; later parameter updates
+            // and tape operations must not be able to mutate the snapshot.
+            val t = contextLen
+            lastAttention = FloatArray(t * t) { idx -> attention.data.get(idx / t, idx % t) as Float }
 
-        // O = A·X, logits = O·W + b  →  [T, V]
-        val attended = attention.matmul(x)
-        return attended.matmul(outputWeight.value) + outputBias.value
+            // O = A·X, logits = O·W + b  →  [T, V]
+            val attended = attention.matmul(x)
+            attended.matmul(outputWeight.value) + outputBias.value
+        }
     }
 
     /** Current embedding vector of one token (first [dims] components), for the UI table. */

@@ -1,7 +1,7 @@
 package sk.ainet.samples.emoji.engine
 
 import kotlin.time.TimeSource
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 import sk.ainet.context.ExecutionContext
 import sk.ainet.frontend.text.BatchTokenizer
 import sk.ainet.frontend.tokenizer.TextFrontEnds
@@ -37,7 +37,7 @@ interface EmbeddingEngine {
 }
 
 /** The execution context every target uses; the kernel backend is picked by what is on the classpath. */
-fun defaultExecutionContext(): ExecutionContext = PooledExecutionContext(DirectCpuExecutionContext())
+fun defaultExecutionContext(): ExecutionContext = PooledExecutionContext(CpuExecutionContext())
 
 /** LEAF on the SKaiNET-transformers BERT runtime: WordPiece tokenizer, encoder, mean pooling, 2_Dense, L2. */
 class LeafEmbeddingEngine(

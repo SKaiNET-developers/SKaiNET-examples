@@ -11,17 +11,17 @@ androidx-lifecycle = "2.11.0"
 composeMultiplatform = "1.11.1"
 # At least the engine's Kotlin: the SIMD128 sidecar uses kotlin.wasm.unsafe.wasmMemory and an older
 # Kotlin/Wasm linker fails on it.
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
 kotlinxIo = "0.9.1"
 kotlinxSerialization = "1.11.0"
 kotlinxBrowser = "0.5.0"
-# Engine 0.62.4 (0.62.1 + the dense FP32 kernels on every core, with AVX2/FMA tiles on x86-64, NEON tiles on
+# Engine 0.70.0 (since 0.62.4: 0.62.1 + the dense FP32 kernels on every core, with AVX2/FMA tiles on x86-64, NEON tiles on
 # arm64 and Accelerate on the macOS JVM; 0.62.1 fixed the native packed-kernel bindings): Blob sources with worker-side blocking reads, PlannerProfile.BROWSER, the fused
-# SIMD128 / FFM kernels and skainet-data-source on the web. Transformers 0.63.0: Laya expert heads,
+# SIMD128 / FFM kernels and skainet-data-source on the web. Transformers 0.70.0 (since 0.63.0): Laya expert heads,
 # the prompted router and the mixture adapter (LayaExpertLoader, LayaMixtureAgent).
-skainet = "0.62.4"
-skainet-transformers = "0.63.0"
+skainet = "0.70.0"
+skainet-transformers = "0.70.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

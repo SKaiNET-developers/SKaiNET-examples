@@ -2,11 +2,11 @@ package sk.ainet.app.samples.sinus
 
 import sk.ainet.benchmark.BenchmarkRunner
 import sk.ainet.benchmark.benchmarkSuite
-import sk.ainet.context.DirectCpuExecutionContext
+import sk.ainet.context.CpuExecutionContext
 
 fun createSinusBenchmarkSuite(mlpCalculator: MLPSinusCalculator) =
     benchmarkSuite("Sinus Approximation") {
-        context { DirectCpuExecutionContext() }
+        context { CpuExecutionContext() }
         case("MLP inference") {
             warmup(10)
             iterations(100)
