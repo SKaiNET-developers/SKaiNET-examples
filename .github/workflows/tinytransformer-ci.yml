@@ -1,0 +1,53 @@
+name: TinyTransformer CI
+
+on:
+  pull_request:
+    paths:
+      - "TinyTransformer/**"
+      - "skainet-ui/**"
+      - ".github/workflows/tinytransformer-ci.yml"
+  push:
+    branches:
+      - develop
+    paths:
+      - "TinyTransformer/**"
+      - "skainet-ui/**"
+      - ".github/workflows/tinytransformer-ci.yml"
+
+concurrency:
+  group: tinytransformer-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Make gradlew executable
+        run: chmod +x TinyTransformer/gradlew
+
+      # The shared tests train the model with the demo's default settings and check the
+      # predicted German words. They run on the JVM and, as JavaScript and as Wasm, in
+      # headless Chrome, so training in the browser is tested and not only compiled.
+      # The last task checks that the web app itself still compiles.
+      - name: Build and test
+        working-directory: TinyTransformer
+        run: |
+          ./gradlew \
+            :shared:jvmTest \
+            :shared:jsBrowserTest \
+            :shared:wasmJsBrowserTest \
+            :composeApp:compileKotlinWasmJs \
+            --console=plain
