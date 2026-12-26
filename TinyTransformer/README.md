@@ -51,7 +51,16 @@ This sample is a Kotlin/SKaiNET port of the German educational page
 | Web (JS)   | `./gradlew :composeApp:jsBrowserDevelopmentRun` |
 | Android | `./gradlew :androidApp:assembleDebug` |
 | iOS     | open `/iosApp` in Xcode and run |
-| Tests   | `./gradlew :shared:jvmTest` |
+| Tests (JVM) | `./gradlew :shared:jvmTest` |
+| Tests (browser, JS and Wasm) | `./gradlew :shared:jsBrowserTest :shared:wasmJsBrowserTest` |
+
+### What the tests check
+
+`TrainingConvergenceTest` is a shared test. It trains the model with the default settings of
+the demo and checks the result a visitor sees: the loss falls below 1.0 and prompts such as
+`Der Hamster mag` get the word from the corpus (`körner`). The browser test tasks run it in
+headless Chrome, as JavaScript and as Wasm, so training in the browser is tested on every
+pull request.
 
 ### Web via Docker
 
