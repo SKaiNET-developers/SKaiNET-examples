@@ -16,7 +16,11 @@ kotlin {
     // Platform.android.kt's expect/actual stays here since it's platform logic, not entry-point.
     android {
         namespace = "sk.ainet.samples.tinytransformer.library"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {

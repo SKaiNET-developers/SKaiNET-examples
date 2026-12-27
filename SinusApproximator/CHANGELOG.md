@@ -8,12 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-- Update to SKaiNET 0.70.0 and Kotlin 2.5.0.
+- Update to SKaiNET 1.0.0-beta01, Kotlin 2.5.0 and Compose Multiplatform 1.13.0. Android compiles against API 37.1.
 - Training uses the run API of SKaiNET (`epochs`, `untilNoImprovement`) and reports `EpochReport`. It can end before
   the last epoch when the loss stops improving, and the Training screen shows the reason.
 
 ### Removed
 - `TrainingProgress` and the unused `sinusTraining()`.
+- `SinusBenchmark.kt`. Nothing called it, and SKaiNET 1.0.0-beta01 removed the benchmark package it used.
 
 ## [0.60.0] - 2026-10-16
 

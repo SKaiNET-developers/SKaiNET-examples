@@ -1,6 +1,7 @@
 [versions]
 agp = "9.3.1"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 #noinspection EditedTargetSdkVersion
 android-targetSdk = "37"
@@ -12,14 +13,14 @@ composeHotReload = "1.0.0"
 # which crashes with UnsatisfiedLinkError (getAdapterMaxTextureSize) at first
 # render on macOS/Metal. AGP must also match skainet-ui's — Gradle composite
 # builds reject mixed AGP versions.
-composeMultiplatform = "1.11.1"
+composeMultiplatform = "1.13.0"
 # Keep in step with the Kotlin version SKaiNET is built with: SKaiNET 0.70.0 ships
 # klibs compiled with Kotlin 2.5.0; an older compiler line cannot read them.
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.10.2"
 # SKaiNET BOM version — published to Maven Central. The BOM pins every
 # sk.ainet.core:* artifact so individual libraries are declared without versions.
-skainet = "0.70.0"
+skainet = "1.0.0-beta01"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

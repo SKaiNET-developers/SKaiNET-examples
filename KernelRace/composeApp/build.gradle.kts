@@ -17,7 +17,11 @@ kotlin {
     // is now a plain KMP library on the Android axis; :androidApp depends on it for App().
     android {
         namespace = "sk.ainet.samples.kernelrace.library"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         compilerOptions {

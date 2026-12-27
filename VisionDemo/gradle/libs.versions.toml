@@ -2,6 +2,7 @@
 # Must match skainet-ui's AGP (included build): one AGP version per Gradle invocation.
 agp = "9.3.1"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 # The cartridge consumer library is built with minSdk 29.
 android-minSdk = "29"
 #noinspection EditedTargetSdkVersion
@@ -10,8 +11,8 @@ androidx-activityCompose = "1.12.2"
 camerax = "1.4.2"
 # The two cartridge artifacts out of SKaiNET-cartridge-blueprints move together.
 cartridge = "0.6.0"
-# Compose Multiplatform 1.12 (androidx compose 1.12) requires compileSdk 37.
-composeMultiplatform = "1.12.2"
+# Compose Multiplatform 1.13 (androidx compose 1.13) requires compileSdk 37.1.
+composeMultiplatform = "1.13.0"
 # Matches the Kotlin the cartridge artifacts (and SKaiNET 0.70.x) are compiled with.
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"
