@@ -28,6 +28,9 @@ import sk.ai.net.samples.kmp.mnist.demo.navigation.rememberNavigationState
 import sk.ai.net.samples.kmp.mnist.demo.screens.HomeScreen
 import sk.ai.net.samples.kmp.mnist.demo.screens.SettingsScreen
 import sk.ai.net.samples.kmp.mnist.demo.screens.TrainingScreen
+import sk.ai.net.samples.kmp.mnist.demo.training.MnistData
+import sk.ainet.data.mnist.MNISTConstants
+import sk.ainet.data.mnist.MNISTLoaderConfig
 import sk.ai.net.samples.kmp.mnist.demo.training.MnistTrainingViewModel
 import sk.ai.net.samples.kmp.mnist.demo.ui.LocalHandleSource
 import sk.ai.net.samples.kmp.mnist.demo.ui.ResponsiveLayout
@@ -36,6 +39,15 @@ import sk.ai.net.samples.kmp.mnist.demo.ui.isLandscape
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    // The page loads MNIST from the folder it is served from: see MnistData.
+    val base = window.location.href.substringBefore('#').substringBefore('?').substringBeforeLast('/')
+    MnistData.config = MNISTLoaderConfig(
+        trainImagesUri = "$base/mnist/${MNISTConstants.TRAIN_IMAGES_FILENAME}",
+        trainLabelsUri = "$base/mnist/${MNISTConstants.TRAIN_LABELS_FILENAME}",
+        testImagesUri = "$base/mnist/${MNISTConstants.TEST_IMAGES_FILENAME}",
+        testLabelsUri = "$base/mnist/${MNISTConstants.TEST_LABELS_FILENAME}",
+    )
+
     // Configure Clean Architecture ServiceLocator for WASM platform (DI bootstrapping)
     val wasmResourceReader = object : ResourceReader {
         override suspend fun read(path: String): ByteArray? = try {

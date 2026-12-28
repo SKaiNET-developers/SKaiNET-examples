@@ -1,22 +1,21 @@
 package sk.ainet.clean.domain.training
 
-import kotlinx.coroutines.yield
+import sk.ainet.data.mnist.MNISTDataset
+import sk.ainet.data.mnist.MNISTImage
 import kotlin.random.Random
 
 /**
- * Digit-like patterns made in the app: every class has its own strokes, moved by a pixel and
- * covered with a little noise. They stand in for MNIST, which the sample does not bundle for
- * training, so the Training tab shows the training run and not MNIST accuracy.
+ * Digit-like patterns for tests: every class has its own strokes, moved by a pixel and covered
+ * with a little noise. They have the form of MNIST, so a test can run the trainer without a
+ * download, in a browser too. The app trains on MNIST itself.
  */
 object SyntheticDigits {
 
     /**
-     * [numSamples] images (784 floats each, 0-1) with their labels. The same [seed] gives the same data.
-     * Gives way every 50 samples, so a page stays responsive while the data is made.
+     * [numSamples] images with their labels. The same [seed] gives the same data.
      */
-    suspend fun generate(numSamples: Int, seed: Int = 42): Pair<List<FloatArray>, List<Int>> {
-        val images = mutableListOf<FloatArray>()
-        val labels = mutableListOf<Int>()
+    fun generate(numSamples: Int, seed: Int = 42): MNISTDataset {
+        val images = mutableListOf<MNISTImage>()
         val random = Random(seed)
 
         repeat(numSamples) {
@@ -41,16 +40,10 @@ object SyntheticDigits {
                 image[i] = (image[i] + random.nextFloat() * 0.1f).coerceIn(0f, 1f)
             }
 
-            images.add(image)
-            labels.add(label)
-
-            // Yield every 50 samples to keep UI responsive during generation
-            if (it % 50 == 0) {
-                yield()
-            }
+            images.add(MNISTImage(ByteArray(784) { (image[it] * 255f).toInt().toByte() }, label.toByte()))
         }
 
-        return images to labels
+        return MNISTDataset(images)
     }
 
     // Simple pattern generators for synthetic data

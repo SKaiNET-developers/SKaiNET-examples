@@ -1,5 +1,7 @@
 package sk.ainet.clean.domain.training
 
+import sk.ainet.data.mnist.MNISTDataset
+import sk.ainet.data.mnist.MNISTImage
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -39,11 +41,12 @@ class MnistTrainerRoundTripTest {
     @Test
     fun exported_weights_load_into_the_inference_mlp_and_predict_the_same() = runTest {
         val random = Random(7)
-        val images = List(24) { FloatArray(784) { random.nextFloat() } }
-        val labels = List(24) { random.nextInt(10) }
+        val data = MNISTDataset(
+            List(24) { MNISTImage(ByteArray(784) { random.nextInt(256).toByte() }, random.nextInt(10).toByte()) }
+        )
 
         val trainer = MnistTrainer()
-        val progress = trainer.train(images, labels, epochs = 1, batchSize = 8, lr = 0.01).toList()
+        val progress = trainer.train(data, epochs = 1, batchSize = 8, lr = 0.01).toList()
         assertEquals(1, progress.size)
         assertTrue(progress.single().complete)
 

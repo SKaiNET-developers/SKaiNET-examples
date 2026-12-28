@@ -2,6 +2,7 @@ package sk.ainet.clean.domain.training
 
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
+import sk.ainet.data.mnist.MNISTDataset
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -9,25 +10,27 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The run of the Training tab, with its data and its default settings: 500 digit-like patterns
- * to train on, 100 held back, 10 epochs, batches of 32, learning rate 0.01.
+ * The training run without a download: 500 digit-like patterns in the form of MNIST to train on
+ * and 100 held back, 10 epochs.
  *
- * A shared test, so it runs on the JVM and, as Wasm, in a headless browser: training in the
- * browser is checked and not only compiled. The data and the initial weights are seeded and
- * the run has no shuffle.
+ * A shared test, so it runs on the JVM and, as JavaScript and as Wasm, in a headless browser. The
+ * data and the initial weights are seeded and the run has no shuffle. The accuracy on MNIST itself
+ * is checked by `MnistAccuracyJvmTest` and, in a browser, by `MnistInBrowserTest`.
  */
 class MnistTrainingRunTest {
 
     @Test
     fun the_default_run_learns_the_patterns_and_reports_what_the_screen_shows() = runTest {
-        val (images, labels) = SyntheticDigits.generate(600)
+        val data = SyntheticDigits.generate(600).images
         val trainer = MnistTrainer(seed = 42)
 
         val reports = trainer.train(
-            images = images.take(500),
-            labels = labels.take(500),
-            validationImages = images.drop(500),
-            validationLabels = labels.drop(500),
+            train = MNISTDataset(data.take(500)),
+            validation = MNISTDataset(data.drop(500)),
+            epochs = 10,
+            batchSize = 32,
+            patience = 10,
+            watchEvery = 4,
         ).toList()
 
         // Every epoch is reported, complete, with a validation loss and accuracy.
@@ -37,11 +40,11 @@ class MnistTrainingRunTest {
         val validationLosses = reports.map { assertNotNull(it.validation?.loss) }
         val accuracies = reports.map { assertNotNull(it.validation?.metrics?.get(MnistTrainer.ACCURACY)) }
 
-        // It learns: both losses fall, and the accuracy on patterns it has not seen goes from
-        // 0.13 after the first epoch to 0.64 after the tenth, and is still rising there.
-        assertTrue(reports.last().loss < reports.first().loss * 0.8, "training loss: ${reports.map { it.loss }}")
-        assertTrue(validationLosses.last() < validationLosses.first() * 0.8, "validation loss: $validationLosses")
-        assertTrue(accuracies.first() < 0.3 && accuracies.last() >= 0.6, "validation accuracy: $accuracies")
+        // It learns: both losses fall, and from the fourth epoch on every pattern it has not seen
+        // is read correctly (0.83, 0.92, 0.98, then 1.0).
+        assertTrue(reports.last().loss < reports.first().loss * 0.5, "training loss: ${reports.map { it.loss }}")
+        assertTrue(validationLosses.last() < validationLosses.first() * 0.5, "validation loss: $validationLosses")
+        assertTrue(accuracies.last() >= 0.98, "validation accuracy: $accuracies")
 
         // The weights kept are those of the epoch with the lowest validation loss.
         assertEquals(validationLosses.indexOf(validationLosses.min()) + 1, trainer.bestEpoch)
@@ -63,10 +66,9 @@ class MnistTrainingRunTest {
 
     @Test
     fun a_run_without_validation_data_has_no_best_epoch_and_runs_to_the_end() = runTest {
-        val (images, labels) = SyntheticDigits.generate(64)
         val trainer = MnistTrainer()
 
-        val reports = trainer.train(images, labels, epochs = 2).toList()
+        val reports = trainer.train(SyntheticDigits.generate(64), epochs = 2).toList()
 
         assertEquals(listOf(1, 2), reports.map { it.epoch })
         assertTrue(reports.all { it.validation == null })
