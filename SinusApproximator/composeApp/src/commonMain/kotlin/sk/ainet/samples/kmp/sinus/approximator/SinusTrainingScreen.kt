@@ -71,6 +71,18 @@ fun SinusTrainingScreen(viewModel: SinusTrainingViewModel) {
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
+                trainingState.validationLoss?.let { validationLoss ->
+                    Text(
+                        "Error on points between the training points: ${rounded(validationLoss)}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                trainingState.bestEpoch?.let { bestEpoch ->
+                    Text(
+                        "The model keeps the weights of epoch $bestEpoch, where that error was lowest.",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
                 if (trainingState.lossHistory.isNotEmpty()) {
                     Spacer(modifier = Modifier.height(8.dp))

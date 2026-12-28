@@ -12,6 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Training uses the run API of SKaiNET (`epochs`, `untilNoImprovement`) and reports `EpochReport`. It can end before
   the last epoch when the loss stops improving, and the Training screen shows the reason.
 
+- Training validates on points between the training points, keeps the weights of the epoch with the lowest
+  validation error (`BestCheckpoint`) and ends early on that error. The screen shows the validation error and
+  the epoch that was kept. The run is `epochFlow`, which gives way to the page by itself.
+- The default learning rate is 0.01 (was 0.001). With seed 42 the validation error after training is 0.0002
+  (was 0.004).
+- `SinusTrainer(seed)` gives the same initial weights every time.
+
 ### Removed
 - `TrainingProgress` and the unused `sinusTraining()`.
 - `SinusBenchmark.kt`. Nothing called it, and SKaiNET 1.0.0-beta01 removed the benchmark package it used.

@@ -1,0 +1,53 @@
+name: SinusApproximator CI
+
+on:
+  pull_request:
+    paths:
+      - "SinusApproximator/**"
+      - "skainet-ui/**"
+      - ".github/workflows/sinusapproximator-ci.yml"
+  push:
+    branches:
+      - develop
+    paths:
+      - "SinusApproximator/**"
+      - "skainet-ui/**"
+      - ".github/workflows/sinusapproximator-ci.yml"
+
+concurrency:
+  group: sinusapproximator-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Make gradlew executable
+        run: chmod +x SinusApproximator/gradlew
+
+      # The shared tests run the Training screen's default run with a seed and check the error on
+      # points the model is not trained on. They run on the JVM and, as JavaScript and as Wasm, in
+      # headless Chrome, so training in the browser is tested and not only compiled.
+      # The last task checks that the web app itself still compiles.
+      - name: Build and test
+        working-directory: SinusApproximator
+        run: |
+          ./gradlew \
+            :shared:jvmTest \
+            :shared:jsBrowserTest \
+            :shared:wasmJsBrowserTest \
+            :composeApp:compileKotlinWasmJs \
+            --console=plain
