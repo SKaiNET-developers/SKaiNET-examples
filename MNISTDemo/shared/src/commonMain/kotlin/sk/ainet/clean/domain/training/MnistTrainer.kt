@@ -1,8 +1,13 @@
 package sk.ainet.clean.domain.training
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.graph.recording
@@ -14,7 +19,16 @@ import sk.ainet.lang.nn.loss.MSELoss
 import sk.ainet.lang.nn.metrics.Accuracy
 import sk.ainet.lang.nn.optim.sgd
 import sk.ainet.lang.nn.training.Batch
-import sk.ainet.lang.nn.training.steps
+import sk.ainet.lang.nn.training.BestCheckpoint
+import sk.ainet.lang.nn.training.CheckpointContent
+import sk.ainet.lang.nn.training.EpochReport
+import sk.ainet.lang.nn.training.Watch
+import sk.ainet.lang.nn.training.WatchedParameter
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.evaluateYielding
+import sk.ainet.lang.nn.training.stepFlow
+import sk.ainet.lang.nn.training.stopWhen
+import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
 
@@ -24,10 +38,13 @@ import sk.ainet.lang.types.FP32
  * Trains the sample's MLP ([mnistMlp]: 784 -> 500 -> 10, ReLU in between), the same network the
  * pretrained `mnist_mlp.gguf` fits, so [exportWeights] produces bytes the inference model loads
  * unchanged.
+ *
+ * @param seed the seed of the initial weights; the same seed gives the same model and, as the run has
+ *   no shuffle, the same training. `null` for different weights every time.
  */
-class MnistTrainer {
+class MnistTrainer(seed: Long? = null) {
     private val baseCtx = CpuExecutionContext()
-    private val trainCtx = baseCtx.forTraining()
+    private val trainCtx = baseCtx.forTraining(seed)
 
     private val evalCtx = baseCtx.recording()
 
@@ -42,25 +59,55 @@ class MnistTrainer {
      */
     fun exportWeights(): ByteArray = exportWeightsToBytes(model, ARCHITECTURE)
 
+    /** The epoch whose weights the last finished run kept, or `null` before the first one. */
+    var bestEpoch: Int? = null
+        private set
+
+    private val _watched = MutableStateFlow<WatchedStep?>(null)
+
+    /** The newest look inside the model during a run: gradients, weights and update ratio of every layer. */
+    val watched: StateFlow<WatchedStep?> = _watched.asStateFlow()
+
     /**
-     * Train the model on provided MNIST data.
+     * Trains the model and reports every epoch. Each line of the run is one piece of SKaiNET's
+     * training API:
      *
-     * @param images List of flattened 28x28 images (784 floats each, normalized 0-1)
-     * @param labels List of digit labels (0-9)
-     * @param epochs Number of training epochs
-     * @param batchSize Number of samples per batch
-     * @param lr Learning rate
-     * @return Flow of TrainingProgress updates
+     * - `stepFlow` runs the steps as a flow. It gives way after every step, so the page stays
+     *   responsive where training shares its thread (JS/Wasm), and cancelling the collector ends
+     *   the run after the running step.
+     * - `Watch` adds to some steps what the model looks like inside; [watched] has the newest.
+     * - `stopWhen` ends the run at the step where a weight or a gradient is no longer a finite number.
+     * - `epochs` turns steps into [EpochReport]s and `evaluateYielding` adds the loss and the
+     *   accuracy on the validation data ([EpochReport.validation], the accuracy under [ACCURACY]).
+     * - `BestCheckpoint` keeps the weights of the epoch with the lowest validation loss.
+     * - `untilNoImprovement` ends the run when that loss has not improved for [patience] epochs.
+     *
+     * When the run ends, the best weights are put back, so the model that is exported is the best
+     * one and not the last one; [bestEpoch] says which epoch that was. The last report says in
+     * [EpochReport.stoppedBy] why the run ended early, if it did. A run that is cancelled keeps
+     * the weights it has. Without validation data there is no best epoch and no early stopping.
+     *
+     * @param images flattened 28x28 images (784 floats each, normalized 0-1)
+     * @param labels digit labels (0-9)
+     * @param validationImages images the model is not trained on, or empty for no validation
+     * @param validationLabels their labels
+     * @param patience epochs without a better validation loss before the run ends
+     * @param watchEvery a step in this many is watched
      */
     fun train(
         images: List<FloatArray>,
         labels: List<Int>,
         epochs: Int = 10,
         batchSize: Int = 32,
-        lr: Double = 0.01
-    ): Flow<TrainingProgress> = flow {
+        lr: Double = 0.01,
+        validationImages: List<FloatArray> = emptyList(),
+        validationLabels: List<Int> = emptyList(),
+        patience: Int = 5,
+        watchEvery: Int = 4,
+    ): Flow<EpochReport> = flow {
         require(images.size == labels.size) { "Images and labels must have the same size" }
         require(images.isNotEmpty()) { "Training data cannot be empty" }
+        require(validationImages.size == validationLabels.size) { "Validation images and labels must have the same size" }
 
         val runner = training<FP32, Float> {
             model { model }
@@ -73,31 +120,25 @@ class MnistTrainer {
         }
 
         val batches = createBatches(images, labels, batchSize)
-        val accuracy = Accuracy()
-        var lossSum = 0.0
+        val validation = validationImages.takeIf { it.isNotEmpty() }
+            ?.let { createBatches(it, validationLabels, batchSize) }
+        val metrics = listOf(Accuracy())
+        val watch = Watch.all(model, every = watchEvery, histogramBuckets = HISTOGRAM_BUCKETS)
+        val best = BestCheckpoint(runner, CheckpointContent.WEIGHTS) { it.validation?.loss ?: Double.NaN }
+        bestEpoch = null
 
-        // Step by step and not `epochs(...)`, so that the UI gets a turn within an epoch where
-        // training shares its thread (JS/Wasm).
-        for (step in runner.steps(trainCtx, batches).take(epochs * batches.size)) {
-            lossSum += step.loss
-            yield()
+        val run = runner.stepFlow(trainCtx, batches, watch = watch)
+            .onEach { step -> if (step.watched.isNotEmpty()) _watched.value = WatchedStep(step.epoch, step.step, step.watched) }
+            .stopWhen("a weight or a gradient is not a finite number") { step -> step.watched.any { !it.isFinite } }
+            .epochs(validation?.let { data -> { runner.evaluateYielding(trainCtx, data, metrics) } })
+            .onEach(best::offer)
 
-            val (inputs, targets) = batches[step.step - 1]
-            accuracy.update(model.forward(inputs, evalCtx), targets, evalCtx)
-            yield()
+        emitAll(
+            (if (validation == null) run else run.untilNoImprovement(patience) { it.validation?.loss ?: Double.NaN })
+                .take(epochs)
+        )
 
-            if (step.endsEpoch) {
-                emit(TrainingProgress(
-                    epoch = step.epoch,
-                    loss = (lossSum / step.step).toFloat(),
-                    accuracy = accuracy.compute().toFloat(),
-                    isCompleted = (step.epoch == epochs)
-                ))
-                yield()
-                lossSum = 0.0
-                accuracy.reset()
-            }
-        }
+        bestEpoch = best.checkpoint?.let { best.restore().epoch }
     }
 
     /**
@@ -135,6 +176,12 @@ class MnistTrainer {
     }
 
     companion object {
+        /** The key of the accuracy in [sk.ainet.lang.nn.training.Evaluation.metrics]. */
+        const val ACCURACY = "accuracy"
+
+        /** The buckets of the weight and gradient histograms in [watched]. */
+        const val HISTOGRAM_BUCKETS = 24
+
         /** The `general.architecture` value of the shipped MLP file. */
         const val ARCHITECTURE = "mnist-fc"
     }
@@ -153,3 +200,12 @@ class MnistTrainer {
         return maxIndex
     }
 }
+
+/** What a [Watch] saw of the model in one training step. */
+class WatchedStep(
+    val epoch: Int,
+    /** The step within its epoch, counted from 1. */
+    val step: Int,
+    /** One entry for each parameter of each layer, such as `fc1.weight`. */
+    val parameters: List<WatchedParameter>,
+)

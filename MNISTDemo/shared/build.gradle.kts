@@ -35,7 +35,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines)
 
             // SKaiNET core
-            implementation(libs.skainet.lang.core)
+            // api: the training reports (EpochReport, WatchedParameter, TensorHistogram) are part of
+            // what the trainer hands to the app.
+            api(libs.skainet.lang.core)
             implementation(libs.skainet.lang.models)
             implementation(libs.skainet.lang.dag)
 

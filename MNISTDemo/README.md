@@ -91,8 +91,22 @@ If you face any issues, please report them on [GitHub](https://github.com/JetBra
 You can open the web application by running the `:composeApp:wasmJsBrowserDevelopmentRun` Gradle task.
 
 Training tab
-- Trains the sample's MLP (784 → 500 → 10, the network `mnist_mlp.gguf` fits) with SKaiNET's training DSL
-  on synthetic digit patterns generated in the app; it demonstrates the training loop, not MNIST accuracy.
+- Trains the sample's MLP (784 → 500 → 10, the network `mnist_mlp.gguf` fits) on digit-like patterns made
+  in the app (`SyntheticDigits`): 500 to train on and 100 held back for validation. It demonstrates the
+  training run, not MNIST accuracy.
+- The run in `MnistTrainer.train` is SKaiNET's training API, one line for each piece:
+  - `stepFlow` runs the steps as a flow that gives way after every step, so the page stays responsive in the
+    browser, where training shares one thread with the page;
+  - `Watch` reports what the model looks like inside: gradients, weights and update ratio of every layer,
+    with histograms. The card "Inside the model" shows them while the run goes on;
+  - `stopWhen` ends the run at the step where a weight or a gradient is no longer a finite number;
+  - `epochs` with `evaluateYielding` adds the loss and the accuracy on the held-back patterns to every epoch;
+  - `BestCheckpoint` keeps the weights of the epoch with the lowest validation loss, and they are put back
+    when the run ends;
+  - `untilNoImprovement` ends the run when the validation loss has not improved for 5 epochs.
+- `MnistTrainingRunTest` (`:shared:jvmTest`, `:shared:jsBrowserTest`, `:shared:wasmJsBrowserTest`) runs the
+  tab's default run with a seed and checks what the screen shows: falling losses, a validation accuracy that
+  rises from below 0.3 to at least 0.6 in 10 epochs, the best epoch, and the watched layers.
 - When a run completes, the trained weights are written as an FP32 GGUF (`GGUFWriter`) into the weights
   repository and the MLP is marked *Custom Trained*; the Draw screen reloads the MLP from those bytes.
   Select the MLP there to use them. "Restore pretrained MLP weights" drops them and the shipped file is

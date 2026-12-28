@@ -45,7 +45,7 @@ class MnistTrainerRoundTripTest {
         val trainer = MnistTrainer()
         val progress = trainer.train(images, labels, epochs = 1, batchSize = 8, lr = 0.01).toList()
         assertEquals(1, progress.size)
-        assertTrue(progress.single().isCompleted)
+        assertTrue(progress.single().complete)
 
         val bytes = trainer.exportWeights()
         assertContentEquals("GGUF".encodeToByteArray(), bytes.copyOfRange(0, 4), "export must be a GGUF file")
