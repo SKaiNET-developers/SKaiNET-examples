@@ -31,9 +31,11 @@ private val evalCtx = baseCtx.recording()
  */
 fun mnistMlp(ctx: ExecutionContext): Module<FP32, Float> = sequential(ctx) {
     input(784)
-    dense(500, "fc1") { weights { randn(std = 0.1f) } }
+    // The random source of the context: a seeded context gives the same weights every time.
+    // An explicit initializer uses Random.Default when it is given none.
+    dense(500, "fc1") { weights { randn(std = 0.1f, random = ctx.random) } }
     activation { it.relu() }
-    dense(10, "fc2") { weights { randn(std = 0.1f) } }
+    dense(10, "fc2") { weights { randn(std = 0.1f, random = ctx.random) } }
 }
 
 fun createMNISTMLP(): Module<FP32, Float> = mnistMlp(evalCtx)

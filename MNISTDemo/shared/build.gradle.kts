@@ -35,7 +35,9 @@ kotlin {
             implementation(libs.kotlinx.coroutines)
 
             // SKaiNET core
-            implementation(libs.skainet.lang.core)
+            // api: the training reports (EpochReport, WatchedParameter, TensorHistogram) are part of
+            // what the trainer hands to the app.
+            api(libs.skainet.lang.core)
             implementation(libs.skainet.lang.models)
             implementation(libs.skainet.lang.dag)
 
@@ -47,6 +49,10 @@ kotlin {
             implementation(libs.skainet.backend.cpu)
 
             // SKaiNET I/O
+            // api: the trainer takes the MNIST data set of this module.
+            api(libs.skainet.data.simple)
+            // MNISTDataset extends Dataset of this module, which skainet-data-simple does not pass on.
+            api(libs.skainet.data.api)
             implementation(libs.skainet.io.core)
             implementation(libs.skainet.io.gguf)
         }
@@ -82,3 +88,8 @@ val generateBuildInfo by tasks.registering {
     }
 }
 kotlin.sourceSets.getByName("commonMain").kotlin.srcDir(generateBuildInfo)
+
+// The browser tests are served the MNIST files of the web build: see karma.config.d/mnist-files.js.
+tasks.matching { it.name == "wasmJsBrowserTest" || it.name == "jsBrowserTest" }.configureEach {
+    dependsOn(":composeApp:fetchMnist")
+}

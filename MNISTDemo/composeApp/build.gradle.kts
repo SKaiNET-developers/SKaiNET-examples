@@ -1,3 +1,4 @@
+import java.net.URI
 import org.jetbrains.compose.desktop.application.dsl.TargetFormat
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig
@@ -98,4 +99,37 @@ compose.desktop {
             packageVersion = "1.0.0"
         }
     }
+}
+
+// MNIST for the web app. A page cannot download MNIST from its public address (the host sends no
+// cross-origin header), so the four files are fetched at build time and served with the app from
+// `mnist/`. About 11 MB; they are not in the repository.
+val fetchMnist by tasks.registering {
+    val files = listOf(
+        "train-images-idx3-ubyte.gz",
+        "train-labels-idx1-ubyte.gz",
+        "t10k-images-idx3-ubyte.gz",
+        "t10k-labels-idx1-ubyte.gz",
+    )
+    val source = "https://storage.googleapis.com/cvdf-datasets/mnist"
+    val target = layout.buildDirectory.dir("generated/mnist")
+    inputs.property("files", files)
+    inputs.property("source", source)
+    outputs.dir(target)
+    doLast {
+        val folder = target.get().dir("mnist").asFile.apply { mkdirs() }
+        for (name in files) {
+            val file = folder.resolve(name)
+            if (file.exists() && file.length() > 0) continue
+            val part = folder.resolve("$name.part")
+            URI("$source/$name").toURL().openStream().use { input ->
+                part.outputStream().use { input.copyTo(it) }
+            }
+            check(part.renameTo(file)) { "Could not move $part to $file" }
+        }
+    }
+}
+
+kotlin.sourceSets.named("wasmJsMain") {
+    resources.srcDir(fetchMnist)
 }

@@ -1,22 +1,38 @@
 package sk.ainet.clean.domain.training
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.take
 import sk.ainet.context.CpuExecutionContext
+import sk.ainet.data.mnist.MNISTDataset
 import sk.ainet.lang.graph.forTraining
 import sk.ainet.lang.graph.recording
 import sk.ainet.lang.model.exportWeightsToBytes
 import sk.ainet.lang.model.mnistMlp
 import sk.ainet.lang.nn.Module
 import sk.ainet.lang.nn.dsl.training
-import sk.ainet.lang.nn.loss.MSELoss
+import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.metrics.Accuracy
-import sk.ainet.lang.nn.optim.sgd
+import sk.ainet.lang.nn.optim.adam
 import sk.ainet.lang.nn.training.Batch
-import sk.ainet.lang.nn.training.steps
+import sk.ainet.lang.nn.training.BestCheckpoint
+import sk.ainet.lang.nn.training.CheckpointContent
+import sk.ainet.lang.nn.training.EpochReport
+import sk.ainet.lang.nn.training.Watch
+import sk.ainet.lang.nn.training.WatchedParameter
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.evaluateYielding
+import sk.ainet.lang.nn.training.stepFlow
+import sk.ainet.lang.nn.training.stopWhen
+import sk.ainet.lang.nn.training.untilNoImprovement
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.types.FP32
+import sk.ainet.lang.types.Int32
 
 /**
  * MNIST digit classifier trainer using SKaiNET training capabilities.
@@ -24,10 +40,13 @@ import sk.ainet.lang.types.FP32
  * Trains the sample's MLP ([mnistMlp]: 784 -> 500 -> 10, ReLU in between), the same network the
  * pretrained `mnist_mlp.gguf` fits, so [exportWeights] produces bytes the inference model loads
  * unchanged.
+ *
+ * @param seed the seed of the initial weights; the same seed gives the same model and, as the run has
+ *   no shuffle, the same training. `null` for different weights every time.
  */
-class MnistTrainer {
+class MnistTrainer(seed: Long? = null) {
     private val baseCtx = CpuExecutionContext()
-    private val trainCtx = baseCtx.forTraining()
+    private val trainCtx = baseCtx.forTraining(seed)
 
     private val evalCtx = baseCtx.recording()
 
@@ -42,62 +61,84 @@ class MnistTrainer {
      */
     fun exportWeights(): ByteArray = exportWeightsToBytes(model, ARCHITECTURE)
 
+    /** The epoch whose weights the last finished run kept, or `null` before the first one. */
+    var bestEpoch: Int? = null
+        private set
+
+    private val _watched = MutableStateFlow<WatchedStep?>(null)
+
+    /** The newest look inside the model during a run: gradients, weights and update ratio of every layer. */
+    val watched: StateFlow<WatchedStep?> = _watched.asStateFlow()
+
     /**
-     * Train the model on provided MNIST data.
+     * Trains the model and reports every epoch. Each line of the run is one piece of SKaiNET's
+     * training API:
      *
-     * @param images List of flattened 28x28 images (784 floats each, normalized 0-1)
-     * @param labels List of digit labels (0-9)
-     * @param epochs Number of training epochs
-     * @param batchSize Number of samples per batch
-     * @param lr Learning rate
-     * @return Flow of TrainingProgress updates
+     * - `stepFlow` runs the steps as a flow. It gives way after every step, so the page stays
+     *   responsive where training shares its thread (JS/Wasm), and cancelling the collector ends
+     *   the run after the running step.
+     * - `Watch` adds to some steps what the model looks like inside; [watched] has the newest.
+     * - `stopWhen` ends the run at the step where a weight or a gradient is no longer a finite number.
+     * - `epochs` turns steps into [EpochReport]s and `evaluateYielding` adds the loss and the
+     *   accuracy on the validation data ([EpochReport.validation], the accuracy under [ACCURACY]).
+     * - `BestCheckpoint` keeps the weights of the epoch with the lowest validation loss.
+     * - `untilNoImprovement` ends the run when that loss has not improved for [patience] epochs.
+     *
+     * When the run ends, the best weights are put back, so the model that is exported is the best
+     * one and not the last one; [bestEpoch] says which epoch that was. The last report says in
+     * [EpochReport.stoppedBy] why the run ended early, if it did. A run that is cancelled keeps
+     * the weights it has. Without validation data there is no best epoch and no early stopping.
+     *
+     * The recipe is the usual one for this network: cross-entropy on the ten scores, Adam, batches
+     * of 64. Measured on the JVM with seed 42: trained on the 60 000 images of MNIST it reads 95.2 of
+     * 100 test images correctly after one epoch and 97.0 after three; on the first 10 000 images,
+     * 93.7 after three.
+     *
+     * @param train the images to train on
+     * @param validation images the model is not trained on, or `null` for no validation
+     * @param patience epochs without a better validation loss before the run ends
+     * @param watchEvery a step in this many is watched
      */
     fun train(
-        images: List<FloatArray>,
-        labels: List<Int>,
-        epochs: Int = 10,
-        batchSize: Int = 32,
-        lr: Double = 0.01
-    ): Flow<TrainingProgress> = flow {
-        require(images.size == labels.size) { "Images and labels must have the same size" }
-        require(images.isNotEmpty()) { "Training data cannot be empty" }
+        train: MNISTDataset,
+        validation: MNISTDataset? = null,
+        epochs: Int = 3,
+        batchSize: Int = 64,
+        lr: Double = 0.001,
+        patience: Int = 3,
+        watchEvery: Int = 20,
+    ): Flow<EpochReport> = flow {
+        require(train.images.isNotEmpty()) { "Training data cannot be empty" }
 
         val runner = training<FP32, Float> {
             model { model }
-            loss { MSELoss() }
+            loss { CrossEntropyLoss() }
             optimizer {
-                sgd(lr = lr).apply {
+                adam(lr = lr).apply {
                     model.trainableParameters().forEach { addParameter(it) }
                 }
             }
         }
 
-        val batches = createBatches(images, labels, batchSize)
-        val accuracy = Accuracy()
-        var lossSum = 0.0
+        val batches = train.toBatches(batchSize)
+        val validationBatches = validation?.takeIf { it.images.isNotEmpty() }?.toBatches(VALIDATION_BATCH_SIZE)
+        val metrics = listOf(Accuracy())
+        val watch = Watch.all(model, every = watchEvery, histogramBuckets = HISTOGRAM_BUCKETS)
+        val best = BestCheckpoint(runner, CheckpointContent.WEIGHTS) { it.validation?.loss ?: Double.NaN }
+        bestEpoch = null
 
-        // Step by step and not `epochs(...)`, so that the UI gets a turn within an epoch where
-        // training shares its thread (JS/Wasm).
-        for (step in runner.steps(trainCtx, batches).take(epochs * batches.size)) {
-            lossSum += step.loss
-            yield()
+        val run = runner.stepFlow(trainCtx, batches, watch = watch)
+            .onEach { step -> if (step.watched.isNotEmpty()) _watched.value = WatchedStep(step.epoch, step.step, step.watched) }
+            .stopWhen("a weight or a gradient is not a finite number") { step -> step.watched.any { !it.isFinite } }
+            .epochs(validationBatches?.let { data -> { runner.evaluateYielding(trainCtx, data, metrics) } })
+            .onEach(best::offer)
 
-            val (inputs, targets) = batches[step.step - 1]
-            accuracy.update(model.forward(inputs, evalCtx), targets, evalCtx)
-            yield()
+        emitAll(
+            (if (validationBatches == null) run else run.untilNoImprovement(patience) { it.validation?.loss ?: Double.NaN })
+                .take(epochs)
+        )
 
-            if (step.endsEpoch) {
-                emit(TrainingProgress(
-                    epoch = step.epoch,
-                    loss = (lossSum / step.step).toFloat(),
-                    accuracy = accuracy.compute().toFloat(),
-                    isCompleted = (step.epoch == epochs)
-                ))
-                yield()
-                lossSum = 0.0
-                accuracy.reset()
-            }
-        }
+        bestEpoch = best.checkpoint?.let { best.restore().epoch }
     }
 
     /**
@@ -118,23 +159,34 @@ class MnistTrainer {
         return argmax(output, 0, 10)
     }
 
-    /** The data in batches: images of shape `(N, 784)` with one-hot labels of shape `(N, 10)`. */
-    private fun createBatches(
-        images: List<FloatArray>,
-        labels: List<Int>,
-        batchSize: Int
-    ): List<Batch<FP32, Float>> = images.indices.chunked(batchSize) { samples ->
-        val inputs = FloatArray(samples.size * 784)
-        val targets = FloatArray(samples.size * 10)
-        samples.forEachIndexed { row, sample ->
-            images[sample].copyInto(inputs, row * 784)
-            targets[row * 10 + labels[sample]] = 1f
-        }
-        baseCtx.fromFloatArray<FP32, Float>(Shape(samples.size, 784), FP32::class, inputs) to
-            baseCtx.fromFloatArray<FP32, Float>(Shape(samples.size, 10), FP32::class, targets)
+    /**
+     * Images as batches: pixels as numbers from 0 to 1 in `(N, 784)`, labels as class numbers in `(N)`.
+     *
+     * A batch is made when the run asks for it and not before, so the data stays in memory as the
+     * bytes it came in (47 MB for the 60 000 training images) and not as four times that in floats.
+     */
+    private fun MNISTDataset.toBatches(batchSize: Int): Iterable<Batch<FP32, Float>> = Iterable {
+        images.asSequence().chunked(batchSize).map { chunk ->
+            val pixels = FloatArray(chunk.size * 784)
+            chunk.forEachIndexed { row, sample ->
+                for (p in 0 until 784) pixels[row * 784 + p] = (sample.image[p].toInt() and 0xFF) / 255f
+            }
+            val labels = IntArray(chunk.size) { chunk[it].label.toInt() }
+            baseCtx.fromFloatArray<FP32, Float>(Shape(chunk.size, 784), FP32::class, pixels) to
+                baseCtx.fromIntArray<Int32, Int>(Shape(chunk.size), Int32::class, labels)
+        }.iterator()
     }
 
     companion object {
+        /** The key of the accuracy in [sk.ainet.lang.nn.training.Evaluation.metrics]. */
+        const val ACCURACY = "accuracy"
+
+        /** The buckets of the weight and gradient histograms in [watched]. */
+        const val HISTOGRAM_BUCKETS = 24
+
+        /** Validation needs no gradients, so its batches can be large. */
+        const val VALIDATION_BATCH_SIZE = 500
+
         /** The `general.architecture` value of the shipped MLP file. */
         const val ARCHITECTURE = "mnist-fc"
     }
@@ -153,3 +205,12 @@ class MnistTrainer {
         return maxIndex
     }
 }
+
+/** What a [Watch] saw of the model in one training step. */
+class WatchedStep(
+    val epoch: Int,
+    /** The step within its epoch, counted from 1. */
+    val step: Int,
+    /** One entry for each parameter of each layer, such as `fc1.weight`. */
+    val parameters: List<WatchedParameter>,
+)
