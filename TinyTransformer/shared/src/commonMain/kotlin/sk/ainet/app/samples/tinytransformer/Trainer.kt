@@ -1,8 +1,10 @@
 package sk.ainet.app.samples.tinytransformer
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.take
 import sk.ainet.context.CpuExecutionContext
 import sk.ainet.lang.graph.DefaultGradientTape
 import sk.ainet.lang.graph.forTraining
@@ -10,15 +12,17 @@ import sk.ainet.lang.graph.recording
 import sk.ainet.lang.nn.dsl.training
 import sk.ainet.lang.nn.loss.CrossEntropyLoss
 import sk.ainet.lang.nn.optim.sgd
-import sk.ainet.lang.nn.training.steps
+import sk.ainet.lang.nn.training.epochs
+import sk.ainet.lang.nn.training.stepFlow
+import sk.ainet.lang.nn.training.stopWhen
 import sk.ainet.lang.tensor.Shape
 import sk.ainet.lang.tensor.Tensor
 import sk.ainet.lang.types.FP32
 
 /**
  * Trains the [TinyTransformer] on the tokenized corpus with the SKaiNET
- * training DSL: `training { model / loss / optimizer }` + `runner.steps()`
- * on a TRAIN-phase graph execution context with a gradient tape.
+ * training DSL: `training { model / loss / optimizer }` and the run as a flow
+ * (`stepFlow`, `stopWhen`, `epochs`) on a training context.
  *
  * Mirrors the original KI-ENNA page: cross-entropy on next-token prediction
  * (pad positions masked via zeroed one-hot rows), plain SGD, one window per
@@ -63,9 +67,16 @@ class TinyTransformerTrainer(
         }
 
     /**
-     * Cold flow emitting once per epoch; collection is cancellable between
-     * steps, which is how Stop works. The `yield()` calls keep the UI alive on
-     * single-threaded targets (JS/Wasm in the browser).
+     * Cold flow emitting once per epoch. The run is SKaiNET's training run as a flow:
+     *
+     * - `stepFlow` runs the steps and gives way after every one, which keeps the UI alive on
+     *   single-threaded targets (JS/Wasm in the browser); cancelling the collector ends the run
+     *   after the running step, which is how Stop works.
+     * - `stopWhen` ends the run when the loss is no longer a finite number, as happens with a
+     *   learning rate that is too high.
+     * - `epochs` turns the steps into one report for each epoch, with the mean of their losses.
+     *
+     * The last progress has `isCompleted` set, whether the run reached [epochs] or ended early.
      */
     fun train(epochs: Int, learningRate: Float): Flow<TrainingProgress> = flow {
         val runner = training<FP32, Float> {
@@ -79,32 +90,28 @@ class TinyTransformerTrainer(
         }
 
         val batches = dataset.map { it.x to it.y }
-        var lossSum = 0.0
 
-        // Step by step and not `epochs(...)`, so that the UI gets a turn within an epoch.
-        for (step in runner.steps(trainCtx, batches).take(epochs * batches.size)) {
-            // The MEAN reduction averages over all T positions including the
-            // zeroed pad rows; rescale so the reported loss is per real token,
-            // like the reference implementation.
-            val realCount = maxOf(1, dataset[step.step - 1].realTokenCount)
-            lossSum += step.loss * contextLen / realCount
-            if (step.step % 8 == 0) yield()
-            if (!step.endsEpoch) continue
-
-            // Stable heatmap: always snapshot the first window (eval phase, no tape).
-            val probe = dataset.first()
-            model.forward(probe.x, evalCtx)
-            emit(
-                TrainingProgress(
-                    epoch = step.epoch,
-                    loss = (lossSum / step.step).toFloat(),
-                    attention = AttentionSnapshot(probe.tokens, model.lastAttention.copyOf(), contextLen),
-                    isCompleted = step.epoch == epochs,
-                )
-            )
-            lossSum = 0.0
-            yield()
-        }
+        emitAll(
+            runner.stepFlow(trainCtx, batches)
+                .stopWhen("the loss is not a finite number") { !it.loss.isFinite() }
+                // The MEAN reduction averages over all T positions including the zeroed pad
+                // rows; rescale so the reported loss is per real token, like the reference
+                // implementation.
+                .map { step -> step.copy(loss = step.loss * contextLen / maxOf(1, dataset[step.step - 1].realTokenCount)) }
+                .epochs()
+                .take(epochs)
+                .map { report ->
+                    // Stable heatmap: always snapshot the first window (eval phase, no tape).
+                    val probe = dataset.first()
+                    model.forward(probe.x, evalCtx)
+                    TrainingProgress(
+                        epoch = report.epoch,
+                        loss = report.loss.toFloat(),
+                        attention = AttentionSnapshot(probe.tokens, model.lastAttention.copyOf(), contextLen),
+                        isCompleted = report.epoch == epochs || report.stoppedBy != null,
+                    )
+                }
+        )
     }
 
     private fun encodeInput(inputIds: List<Int>): Tensor<FP32, Float> =

@@ -21,6 +21,10 @@ data class TrainingState(
     val epoch: Int = 0,
     val totalEpochs: Int = 1000,
     val currentLoss: Float = 0f,
+    /** The error on points between the training points, which the model is not trained on. */
+    val validationLoss: Float? = null,
+    /** The epoch whose weights the finished run kept: the one with the lowest validation error. */
+    val bestEpoch: Int? = null,
     val lossHistory: List<LossPoint> = emptyList(),
     val isTraining: Boolean = false,
     val isCompleted: Boolean = false,
@@ -48,6 +52,8 @@ class SinusTrainingViewModel : ViewModel() {
                 lossHistory = emptyList(),
                 epoch = 0,
                 currentLoss = 0f,
+                validationLoss = null,
+                bestEpoch = null,
                 stoppedBy = null
             )
 
@@ -58,6 +64,7 @@ class SinusTrainingViewModel : ViewModel() {
                         state.copy(
                             epoch = report.epoch,
                             currentLoss = report.loss.toFloat(),
+                            validationLoss = report.validation?.loss?.toFloat(),
                             lossHistory = state.lossHistory + LossPoint(report.epoch, report.loss.toFloat()),
                             stoppedBy = report.stoppedBy
                         )
@@ -66,7 +73,13 @@ class SinusTrainingViewModel : ViewModel() {
                 }
 
             // The end of the flow is the end of training, whether or not all epochs were needed.
-            _trainingState.value = _trainingState.value.copy(isTraining = false, isCompleted = true)
+            // The trainer has put the weights of its best epoch back, so the curve is drawn once more.
+            _trainingState.value = _trainingState.value.copy(
+                isTraining = false,
+                isCompleted = true,
+                bestEpoch = trainer.bestEpoch
+            )
+            _trainedModelUpdate.value++
         }
     }
 }
