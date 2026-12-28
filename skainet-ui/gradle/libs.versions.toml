@@ -1,9 +1,10 @@
 [versions]
 agp = "9.3.1"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
-composeMultiplatform = "1.11.1"
-kotlin = "2.4.10"
+composeMultiplatform = "1.13.0"
+kotlin = "2.5.0"
 
 [libraries]
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }

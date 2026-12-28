@@ -1,6 +1,7 @@
 [versions]
 agp = "9.3.1"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "24"
 android-targetSdk = "37"
 androidx-activityCompose = "1.13.0"
@@ -9,7 +10,7 @@ composeHotReload = "1.2.0"
 # Must match the shared :skainet-ui design system's own pin (included build) — a mismatch
 # pulls two Skiko versions onto the desktop classpath, which crashes with
 # UnsatisfiedLinkError (getAdapterMaxTextureSize) at first render on macOS/Metal.
-composeMultiplatform = "1.11.1"
+composeMultiplatform = "1.13.0"
 # Must match the Kotlin version SKaiNET was built with.
 kotlin = "2.5.0"
 kotlinx-coroutines = "1.11.0"

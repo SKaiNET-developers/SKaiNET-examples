@@ -29,7 +29,11 @@ kotlin {
     // logic, not entry-point code.
     android {
         namespace = "sk.ainet.apps.kllama.chat.library"
-        compileSdk = libs.versions.android.compileSdk.get().toInt()
+        compileSdk {
+            version = release(libs.versions.android.compileSdk.get().toInt()) {
+                minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+            }
+        }
         minSdk = libs.versions.android.minSdk.get().toInt()
 
         // Packages composeResources (the bundled GGUF) into the Android artifact;

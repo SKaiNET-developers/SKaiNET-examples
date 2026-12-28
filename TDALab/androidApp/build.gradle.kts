@@ -25,7 +25,11 @@ kotlin {
 
 android {
     namespace = "sk.ainet.samples.tda.app"
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "sk.ainet.samples.tda.app"
