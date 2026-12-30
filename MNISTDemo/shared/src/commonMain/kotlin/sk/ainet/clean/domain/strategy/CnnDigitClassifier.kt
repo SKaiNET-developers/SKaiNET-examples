@@ -7,7 +7,7 @@ import sk.ainet.clean.domain.port.InferenceModule
 import sk.ainet.clean.domain.port.ModelWeightsRepository
 
 /**
- * CNN strategy implementation of DigitClassifier (PRD §3).
+ * CNN strategy implementation of DigitClassifier.
  * Delegates to the provided InferenceModule and loads weights via ModelWeightsRepository.
  */
 class CnnDigitClassifier(

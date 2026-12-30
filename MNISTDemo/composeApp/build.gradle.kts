@@ -80,6 +80,11 @@ kotlin {
             // JVM-optimized SKaiNET backend
             implementation(libs.skainet.backend.cpu.jvm)
         }
+        val desktopTest by getting {
+            dependencies {
+                implementation(libs.kotlin.test)
+            }
+        }
     }
 }
 

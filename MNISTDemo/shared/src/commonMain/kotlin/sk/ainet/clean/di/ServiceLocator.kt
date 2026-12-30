@@ -7,10 +7,9 @@ import sk.ainet.clean.data.source.ModelWeightsLocalDataSource
 import sk.ainet.clean.domain.factory.DigitClassifierFactory
 import sk.ainet.clean.domain.model.ModelId
 import sk.ainet.clean.domain.port.DigitClassifier
-import sk.ainet.clean.domain.port.InferenceModule
 
 /**
- * Lightweight DI container (Service Locator) for the MNIST demo (PRD §6).
+ * Lightweight DI container (Service Locator) for the MNIST demo.
  *
  * Platform code should call [configure] early (e.g., in Application init or main())
  * to provide the platform-specific [ResourceReader] and inference module providers.
@@ -20,14 +19,10 @@ object ServiceLocator {
     /** Lazily-initialized platform resource access. Must be provided via [configure]. */
     private lateinit var resourceReader: ResourceReader
 
-    /** Providers for inference modules per strategy (CNN / MLP). Optional if [digitClassifierFactory] is provided directly. */
-    private var cnnModuleProvider: (() -> InferenceModule)? = null
-    private var mlpModuleProvider: (() -> InferenceModule)? = null
-
-    /** Optionally injected factory (preferred). */
+    /** The factory given to [configure]. */
     private var injectedFactory: DigitClassifierFactory? = null
 
-    /** Simple in-memory cache for weights, optional as per PRD §4. */
+    /** Simple in-memory cache for weights, optional. */
     private val cacheDataSource by lazy { ModelWeightsCacheDataSource() }
 
     /** Resolve resource file path from ModelId → bundled file names. */
@@ -57,21 +52,17 @@ object ServiceLocator {
     /** Factory to obtain DigitClassifier strategies. */
     val digitClassifierFactory: DigitClassifierFactory by lazy {
         ensureConfigured()
-        injectedFactory ?: run {
-            // If not injected, we cannot build a default without knowing how to create modules.
-            // Provide a helpful error instructing platform to inject the factory.
-            error("DigitClassifierFactory not injected. Call ServiceLocator.configure(...) with a DigitClassifierFactory.")
-        }
+        injectedFactory ?: error("ServiceLocator not configured: call ServiceLocator.configure(...) first.")
     }
 
-    /** Convenience to obtain a classifier for a given modelId (PRD §6). */
+    /** Convenience to obtain a classifier for a given modelId. */
     fun provideDigitClassifier(modelId: ModelId): DigitClassifier =
         digitClassifierFactory.create(modelId)
 
     /**
      * Entry point for platform-specific wiring.
      * - [resourceReader]: how to read bundled resources on the current platform
-     * - [cnnProvider]/[mlpProvider]: how to obtain inference modules for CNN/MLP
+     * - [digitClassifierFactory]: how a classifier for a model is built
      */
     fun configure(
         resourceReader: ResourceReader,
@@ -82,7 +73,6 @@ object ServiceLocator {
     }
 
     private fun ensureConfigured() {
-        check(::resourceReader.isInitialized) { "ServiceLocator not configured: resourceReader is missing. Call ServiceLocator.configure(...) first." }
-        // If factory is not injected, providers would be required, but we currently mandate injection.
+        check(::resourceReader.isInitialized) { "ServiceLocator not configured: call ServiceLocator.configure(...) first." }
     }
 }

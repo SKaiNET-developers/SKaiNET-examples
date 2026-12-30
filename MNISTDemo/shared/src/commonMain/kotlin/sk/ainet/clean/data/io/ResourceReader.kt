@@ -1,7 +1,7 @@
 package sk.ainet.clean.data.io
 
 /**
- * Platform-agnostic resource reader abstraction (PRD §7).
+ * Platform-agnostic resource reader abstraction.
  * Platform code will provide an implementation (e.g., Android assets, Desktop resources, Wasm bundled bytes).
  */
 interface ResourceReader {

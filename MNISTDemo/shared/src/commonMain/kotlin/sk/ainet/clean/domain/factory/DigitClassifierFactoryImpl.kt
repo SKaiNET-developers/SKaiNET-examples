@@ -8,7 +8,7 @@ import sk.ainet.clean.domain.strategy.CnnDigitClassifier
 import sk.ainet.clean.domain.strategy.MlpDigitClassifier
 
 /**
- * Concrete implementation of DigitClassifierFactory (PRD §3).
+ * Concrete implementation of DigitClassifierFactory.
  * Uses providers to obtain proper InferenceModule per strategy and wires repository.
  */
 class DigitClassifierFactoryImpl(

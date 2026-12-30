@@ -31,13 +31,13 @@ and WebAssembly.
 
 ### ✏️ MNIST Demo
 
-Handwritten-digit recognition: draw a digit and a convolutional network classifies
-it on the spot. A clean-architecture Compose Multiplatform app that loads a
-pretrained GGUF model and can also retrain it in-app.
+Handwritten-digit recognition: draw a digit and a neural network classifies it on
+the spot. A clean-architecture Compose Multiplatform app with two pretrained GGUF
+models, an MLP and a CNN. The MLP can be trained on MNIST in the app, also in the browser.
 
 <img src="MNISTDemo/docs/screenshots/wasm.png" alt="MNIST Demo — draw and classify a digit" width="640" />
 
-📂 [`MNISTDemo/`](MNISTDemo/) · runs on Android · iOS · Desktop · Wasm
+📂 [`MNISTDemo/`](MNISTDemo/) · runs on Android · Desktop · Wasm
 
 ---
 

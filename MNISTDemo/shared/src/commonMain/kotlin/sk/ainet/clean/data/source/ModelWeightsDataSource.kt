@@ -2,7 +2,7 @@ package sk.ainet.clean.data.source
 
 import sk.ainet.clean.domain.model.ModelId
 
-/** Uniform contract for weight sources (PRD §4). */
+/** Uniform contract for weight sources. */
 interface ModelWeightsDataSource {
     /**
      * Read raw bytes for the given [modelId].

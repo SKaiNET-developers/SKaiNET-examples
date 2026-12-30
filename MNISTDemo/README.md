@@ -1,51 +1,79 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop, Server.
+# MNIST Demo
 
-Clean architecture overview (MNIST demo)
-- Presentation (UI/ViewModel): Compose screens and view models. UI talks only to use cases, not to model types or storage.
-- Domain (Entities + Use Cases + Ports):
-  - Entities: image and model identifiers used by the demo (for example, ModelId).
-  - Use cases: LoadModel and ClassifyDigit orchestrate model loading and classification.
-  - Ports (interfaces): DigitClassifier, ModelWeightsRepository.
-- Data (Repositories + Data Sources): ModelWeightsRepositoryImpl composes cache and local resource readers to provide model weights.
-- Framework/DI (Platform Adapters): expect/actual ResourceReader and a lightweight ServiceLocator for wiring dependencies.
+Draw a digit and a neural network says which one it is. Train that network on MNIST on your own device, in the
+app or in the browser, and use the trained weights at once. One Kotlin codebase for Android, desktop and the web
+(Wasm), built with [SKaiNET](https://github.com/SKaiNET-developers/SKaiNET) and Compose Multiplatform.
 
-Simple class diagram (Mermaid)
+<img src="docs/screenshots/wasm.png" alt="MNIST Demo: draw and classify a digit" width="640" />
+
+## Run it
+
+| Target | Command |
+|---|---|
+| Desktop | `./gradlew :composeApp:run` |
+| Web (Wasm) | `./gradlew :composeApp:wasmJsBrowserDevelopmentRun` |
+| Android | `./gradlew :androidApp:installDebug` |
+
+## Screens
+
+- **Home** says what the app does and which model is active.
+- **Draw** classifies a digit you draw, or one of 90 sample images, with the active model.
+- **Train** trains the MLP on MNIST and shows loss, test accuracy and what the layers look like inside.
+- **Settings** selects the model: the MLP (784 → 500 → 10) or the CNN. Both ship pretrained as GGUF files.
+
+## How the code is laid out
+
+| Module | What it holds |
+|---|---|
+| `shared` | Everything about models: no UI. Used by all apps and by the tests. |
+| `composeApp` | The screens and view models, for desktop and the web. |
+| `androidApp` | The Android activity. It shows the same `App()`. |
+| `cli` | A command-line classifier over the same `shared` code. |
+
+Inside `shared` (package `sk.ainet.clean`) the layers of a clean architecture:
+
+- **Domain.** The ports `DigitClassifier`, `InferenceModule` and `ModelWeightsRepository`; the use cases
+  `LoadModel` and `ClassifyDigit`; one classifier strategy for each model; and `MnistTrainer`.
+- **Data.** `ModelWeightsRepositoryImpl` answers from a cache first, then from the files shipped with the app.
+  Trained weights are put into the cache, which is how the Draw screen gets them.
+- **Framework.** The adapters that run a model with SKaiNET (`MlpInferenceModuleAdapter`,
+  `CnnInferenceModuleAdapter`) and `ServiceLocator`, which hands out the repository and classifiers.
+
+The screens talk to the use cases. `DrawingScreenViewModel` asks `ServiceLocator` for a classifier of the
+selected model and calls `LoadModel` and `ClassifyDigit` on it.
+
+Every platform starts the same way: `configureMnistDemo()` wires the resources and the models, then `App()` is
+shown. See `MnistDemoSetup.kt`.
 
 ```mermaid
 classDiagram
     class ServiceLocator
-    class ModelId
-
     class DigitClassifierFactory {
         +create(modelId: ModelId): DigitClassifier
     }
-
     class DigitClassifier {
         +suspend loadModel(modelId: ModelId)
         +classify(image): Int
     }
-
     class ModelWeightsRepository {
         +suspend getWeights(modelId: ModelId): ByteArray
     }
-
-    class ModelWeightsRepositoryImpl
-    class ModelWeightsCacheDataSource
-    class ModelWeightsLocalDataSource
     class ResourceReader {
         +suspend read(path: String): ByteArray?
     }
-
     class LoadModel
     class ClassifyDigit
+    class DrawingScreenViewModel
+
+    DrawingScreenViewModel --> LoadModel
+    DrawingScreenViewModel --> ClassifyDigit
+    LoadModel --> DigitClassifier : loadModel()
+    ClassifyDigit --> DigitClassifier : classify()
 
     ServiceLocator --> DigitClassifierFactory : provides
     ServiceLocator --> ModelWeightsRepository : provides
     DigitClassifierFactory --> DigitClassifier : creates
-
-    LoadModel --> ModelWeightsRepository : getWeights()
-    LoadModel --> DigitClassifier : loadModel()
-    ClassifyDigit --> DigitClassifier : classify()
+    DigitClassifier --> ModelWeightsRepository : getWeights()
 
     ModelWeightsRepository <|.. ModelWeightsRepositoryImpl
     ModelWeightsRepositoryImpl --> ModelWeightsCacheDataSource
@@ -53,44 +81,8 @@ classDiagram
     ModelWeightsLocalDataSource --> ResourceReader
 ```
 
-Entry points for developers
-- ServiceLocator: central place to wire platform resources and obtain a classifier.
-  - Configure once at app startup: ServiceLocator.configure(resourceReader, digitClassifierFactory)
-  - Get a classifier by model id: ServiceLocator.provideDigitClassifier(modelId)
-- Use cases:
-  - LoadModel(modelWeightsRepository, digitClassifier).invoke(modelId)
-  - ClassifyDigit(digitClassifier).invoke(image)
+## Training tab
 
-See also
-- PRD-clean.md describes the architecture in detail, design goals, and boundaries between layers.
-- clean-task.md tracks the implementation checklist and testing/migration items.
-
-* `/composeApp` is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - `commonMain` is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    `iosMain` would be the right folder for such calls.
-
-* `/iosApp` contains iOS applications. Even if you’re sharing your UI with Compose Multiplatform, 
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
-
-* `/server` is for the Ktor server application.
-
-* `/shared` is for the code that will be shared between all targets in the project.
-  The most important subfolder is `commonMain`. If preferred, you can add code to the platform-specific folders here too.
-
-
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform/#compose-multiplatform),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
-
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [GitHub](https://github.com/JetBrains/compose-multiplatform/issues).
-
-You can open the web application by running the `:composeApp:wasmJsBrowserDevelopmentRun` Gradle task.
-
-Training tab
 - Trains the sample's MLP (784 → 500 → 10, the network `mnist_mlp.gguf` fits) on MNIST, on the device:
   cross-entropy, Adam with 0.001, batches of 64. After every epoch the model reads the 10 000 test images,
   which it is never trained on.
@@ -104,7 +96,7 @@ Training tab
   Measured with seed 42 on an Apple M-series laptop. As Wasm in headless Chrome the default run gives the
   same 93.7 %; one epoch of it, with reading the test images, took 6 s there. The app does not set a seed,
   so its numbers differ a little.
-- MNIST is about 11 MB. On Android, iOS and desktop the loader of SKaiNET downloads it on the first run and
+- MNIST is about 11 MB. On Android and desktop the loader of SKaiNET downloads it on the first run and
   caches it. A web page cannot do that, because the host of MNIST sends no cross-origin header. The web
   build therefore fetches the four files (`fetchMnist` in `composeApp/build.gradle.kts`) and serves them
   with the app from `mnist/`.
@@ -130,3 +122,9 @@ Training tab
 - `MnistTrainerRoundTripTest` (`:shared:jvmTest`, `:shared:wasmJsBrowserTest`) pins the contract: the export
   is a GGUF the sample's loader reads, every parameter round-trips bit for bit, and the inference MLP predicts
   exactly what the trainer's model predicts.
+
+## Tests of the app
+
+`ScreensRenderTest` (`:composeApp:desktopTest`) draws every screen without a window, wired as the real app is,
+and writes the pictures to `composeApp/build/screens/`. It also takes the path of the Draw screen: it loads the
+shipped MLP through the use cases and expects a vertical stroke to be read as a 1.

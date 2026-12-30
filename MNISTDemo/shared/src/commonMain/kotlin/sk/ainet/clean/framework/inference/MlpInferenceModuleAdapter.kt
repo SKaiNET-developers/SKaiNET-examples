@@ -10,7 +10,7 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.types.FP32
 
 /**
- * MLP adapter that wraps a sk.ai.net.nn.Module and exposes the InferenceModule port (PRD §8).
+ * MLP adapter that wraps a sk.ai.net.nn.Module and exposes the InferenceModule port.
  * Mirrors CNN adapter but uses the MLP factory.
  */
 class MlpInferenceModuleAdapter(

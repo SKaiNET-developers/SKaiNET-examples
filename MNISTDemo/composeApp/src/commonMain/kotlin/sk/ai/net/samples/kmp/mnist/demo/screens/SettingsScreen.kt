@@ -25,11 +25,6 @@ import androidx.compose.ui.text.font.FontWeight
 fun SettingsScreen() {
     val scrollState = rememberScrollState()
     
-    // State for settings
-    var brushSize by remember { mutableStateOf(10f) }
-    var darkMode by remember { mutableStateOf(false) }
-    var autoClassify by remember { mutableStateOf(false) }
-    var showProbabilities by remember { mutableStateOf(false) }
     val selectedModel by AppSettings.selectedModelId.collectAsState(initial = ModelId.CNN_MNIST)
     val modelStatuses by AppSettings.modelStatuses.collectAsState()
     
@@ -49,40 +44,8 @@ fun SettingsScreen() {
             modifier = Modifier.padding(vertical = 16.dp)
         )
         
-        // Drawing Settings
-        SettingsSection(title = "Drawing Settings") {
-            // Brush Size Slider
-            SettingItem(title = "Brush Size") {
-                Column {
-                    Slider(
-                        value = brushSize,
-                        onValueChange = { brushSize = it },
-                        valueRange = 5f..20f,
-                        steps = 15,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Text(
-                        text = "${brushSize.toInt()} px",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.End)
-                    )
-                }
-            }
-        }
-        
-        // Appearance Settings
-        SettingsSection(title = "Appearance") {
-            // Dark Mode Switch
-            SettingItem(title = "Dark Mode") {
-                Switch(
-                    checked = darkMode,
-                    onCheckedChange = { darkMode = it }
-                )
-            }
-        }
-        
         // Recognition Settings
-        SettingsSection(title = "Recognition Settings") {
+        SettingsSection(title = "Model") {
             // Model selector (radio buttons)
             Text(
                 text = "Neural Network Model",
@@ -111,21 +74,6 @@ fun SettingsScreen() {
                     onClick = { AppSettings.setSelectedModel(ModelId.MLP_MNIST) }
                 )
             }
-            // Auto Classify Switch
-            SettingItem(title = "Auto Classify") {
-                Switch(
-                    checked = autoClassify,
-                    onCheckedChange = { autoClassify = it }
-                )
-            }
-            
-            // Show Probabilities Switch
-            SettingItem(title = "Show Probabilities") {
-                Switch(
-                    checked = showProbabilities,
-                    onCheckedChange = { showProbabilities = it }
-                )
-            }
         }
         
         // About Section
@@ -148,18 +96,13 @@ fun SettingsScreen() {
         // Reset Button
         Button(
             onClick = {
-                // Reset settings to defaults
-                brushSize = 10f
-                darkMode = false
-                autoClassify = false
-                showProbabilities = false
-                AppSettings.setSelectedModel(ModelId.CNN_MNIST)
+                AppSettings.setSelectedModel(AppSettings.DEFAULT_MODEL)
             },
             modifier = Modifier
                 .padding(vertical = 16.dp)
                 .fillMaxWidth(0.7f)
         ) {
-            Text("Reset to Defaults")
+            Text("Reset to default model")
         }
     }
 }

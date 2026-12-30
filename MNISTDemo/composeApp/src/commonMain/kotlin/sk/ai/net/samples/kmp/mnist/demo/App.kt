@@ -1,194 +1,131 @@
 package sk.ai.net.samples.kmp.mnist.demo
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.io.Source
-import org.jetbrains.compose.ui.tooling.preview.Preview
 import sk.ai.net.samples.kmp.mnist.demo.navigation.NavigationHost
+import sk.ai.net.samples.kmp.mnist.demo.navigation.NavigationState
 import sk.ai.net.samples.kmp.mnist.demo.navigation.Screen
 import sk.ai.net.samples.kmp.mnist.demo.navigation.rememberNavigationState
 import sk.ai.net.samples.kmp.mnist.demo.screens.HomeScreen
 import sk.ai.net.samples.kmp.mnist.demo.screens.SettingsScreen
 import sk.ai.net.samples.kmp.mnist.demo.screens.TrainingScreen
 import sk.ai.net.samples.kmp.mnist.demo.training.MnistTrainingViewModel
-import sk.ainet.ui.theme.SKaiNETTheme
-import sk.ai.net.samples.kmp.mnist.demo.ui.LocalHandleSource
-import sk.ai.net.samples.kmp.mnist.demo.ui.Orientation
 import sk.ai.net.samples.kmp.mnist.demo.ui.ResponsiveLayout
 import sk.ai.net.samples.kmp.mnist.demo.ui.WindowSizeClass
 import sk.ai.net.samples.kmp.mnist.demo.ui.isLandscape
+import sk.ainet.ui.theme.SKaiNETTheme
 
+/** The tabs of the app, in the order they are shown. */
+private val TABS = listOf(
+    Screen.HOME to "Home",
+    Screen.DRAWING to "Draw",
+    Screen.TRAINING to "Train",
+    Screen.SETTINGS to "Settings",
+)
+
+/**
+ * The app: four screens behind a navigation rail on wide windows and a bottom bar on narrow ones.
+ * The platform calls [configureMnistDemo] once before it shows this.
+ */
 @Composable
-fun App(handleSource: () -> Source) {
+fun App() {
     SKaiNETTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            // Provide the handleSource function to all composables in the app
-            CompositionLocalProvider(LocalHandleSource provides handleSource) {
-                // Create navigation state
-                val navigationState = rememberNavigationState(handleSource)
+            val navigation = rememberNavigationState()
+            // One training view model for the whole app, so a run survives a change of tab.
+            val trainingViewModel = remember { MnistTrainingViewModel() }
 
-                // Create training ViewModel (shared across screens)
-                val trainingViewModel = remember { MnistTrainingViewModel() }
-
-                // Use ResponsiveLayout to adapt to different screen sizes and orientations
-                ResponsiveLayout { windowSizeClass, orientation ->
-                    println("[DEBUG_LOG] ResponsiveLayout: size=$windowSizeClass, orientation=$orientation")
-                    if (orientation.isLandscape() && windowSizeClass != WindowSizeClass.COMPACT) {
-                        // Use side navigation for landscape on larger screens
-                        Row(modifier = Modifier.fillMaxSize()) {
-                            // Side navigation
-                            NavigationRail(
-                                modifier = Modifier.fillMaxHeight()
+            ResponsiveLayout { windowSizeClass, orientation ->
+                if (orientation.isLandscape() && windowSizeClass != WindowSizeClass.COMPACT) {
+                    Row(modifier = Modifier.fillMaxSize()) {
+                        NavigationRail(modifier = Modifier.fillMaxHeight()) {
+                            Column(
+                                modifier = Modifier.fillMaxHeight(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
                             ) {
-                                Column(
-                                    modifier = Modifier.fillMaxHeight(),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-                                ) {
+                                TABS.forEach { (screen, label) ->
+                                    val selected = navigation.currentScreen == screen
                                     NavigationRailItem(
-                                        selected = navigationState.currentScreen == Screen.HOME,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: HOME clicked")
-                                            navigationState.currentScreen = Screen.HOME 
-                                        },
-                                        label = { Text("Home") },
-                                        icon = { /* No icon for now */ }
-                                    )
-
-                                    NavigationRailItem(
-                                        selected = navigationState.currentScreen == Screen.DRAWING,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: DRAWING clicked")
-                                            navigationState.currentScreen = Screen.DRAWING 
-                                        },
-                                        label = { Text("Draw") },
-                                        icon = { /* No icon for now */ }
-                                    )
-
-                                    NavigationRailItem(
-                                        selected = navigationState.currentScreen == Screen.TRAINING,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: TRAINING clicked")
-                                            navigationState.currentScreen = Screen.TRAINING 
-                                        },
-                                        label = { Text("Train") },
-                                        icon = { /* No icon for now */ }
-                                    )
-
-                                    NavigationRailItem(
-                                        selected = navigationState.currentScreen == Screen.SETTINGS,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: SETTINGS clicked")
-                                            navigationState.currentScreen = Screen.SETTINGS 
-                                        },
-                                        label = { Text("Settings") },
-                                        icon = { /* No icon for now */ }
+                                        selected = selected,
+                                        onClick = { navigation.currentScreen = screen },
+                                        label = { TabLabel(label, selected) },
+                                        icon = { },
+                                        colors = NavigationRailItemDefaults.colors(
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
                                     )
                                 }
-                            }
-
-                            // Content area
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                            ) {
-                                NavigationHost(
-                                    navigationState = navigationState,
-                                    homeScreen = {
-                                        HomeScreen(
-                                            onGetStarted = {
-                                                println("[DEBUG_LOG] Home: Get Started clicked")
-                                                navigationState.currentScreen = Screen.DRAWING
-                                            }
-                                        )
-                                    },
-                                    drawingScreen = { source -> DrawingScreen(source) },
-                                    trainingScreen = { TrainingScreen(trainingViewModel) },
-                                    settingsScreen = { SettingsScreen() }
-                                )
                             }
                         }
-                    } else {
-                        // Use bottom navigation for portrait and compact screens
-                        Scaffold(
-                            bottomBar = {
-                                NavigationBar {
-                                    // Home tab
+                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                            Screens(navigation, trainingViewModel)
+                        }
+                    }
+                } else {
+                    Scaffold(
+                        bottomBar = {
+                            NavigationBar {
+                                TABS.forEach { (screen, label) ->
+                                    val selected = navigation.currentScreen == screen
                                     NavigationBarItem(
-                                        selected = navigationState.currentScreen == Screen.HOME,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: HOME clicked")
-                                            navigationState.currentScreen = Screen.HOME 
-                                        },
-                                        icon = { /* No icon for now */ },
-                                        label = { Text("Home") }
-                                    )
-
-                                    // Drawing tab
-                                    NavigationBarItem(
-                                        selected = navigationState.currentScreen == Screen.DRAWING,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: DRAWING clicked")
-                                            navigationState.currentScreen = Screen.DRAWING 
-                                        },
-                                        icon = { /* No icon for now */ },
-                                        label = { Text("Draw") }
-                                    )
-
-                                    // Training tab
-                                    NavigationBarItem(
-                                        selected = navigationState.currentScreen == Screen.TRAINING,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: TRAINING clicked")
-                                            navigationState.currentScreen = Screen.TRAINING 
-                                        },
-                                        icon = { /* No icon for now */ },
-                                        label = { Text("Train") }
-                                    )
-
-                                    // Settings tab
-                                    NavigationBarItem(
-                                        selected = navigationState.currentScreen == Screen.SETTINGS,
-                                        onClick = { 
-                                            println("[DEBUG_LOG] Nav: SETTINGS clicked")
-                                            navigationState.currentScreen = Screen.SETTINGS 
-                                        },
-                                        icon = { /* No icon for now */ },
-                                        label = { Text("Settings") }
+                                        selected = selected,
+                                        onClick = { navigation.currentScreen = screen },
+                                        icon = { },
+                                        label = { TabLabel(label, selected) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        ),
                                     )
                                 }
                             }
-                        ) { paddingValues ->
-                            // Display the current screen content
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(paddingValues)
-                            ) {
-                                NavigationHost(
-                                    navigationState = navigationState,
-                                    homeScreen = {
-                                        HomeScreen(
-                                            onGetStarted = {
-                                                println("[DEBUG_LOG] Home: Get Started clicked")
-                                                navigationState.currentScreen = Screen.DRAWING
-                                            }
-                                        )
-                                    },
-                                    drawingScreen = { source -> DrawingScreen(source) },
-                                    trainingScreen = { TrainingScreen(trainingViewModel) },
-                                    settingsScreen = { SettingsScreen() }
-                                )
-                            }
+                        }
+                    ) { paddingValues ->
+                        Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                            Screens(navigation, trainingViewModel)
                         }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun TabLabel(label: String, selected: Boolean) {
+    Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+}
+
+@Composable
+private fun Screens(navigation: NavigationState, trainingViewModel: MnistTrainingViewModel) {
+    NavigationHost(
+        navigationState = navigation,
+        homeScreen = { HomeScreen(onGetStarted = { navigation.currentScreen = Screen.DRAWING }) },
+        drawingScreen = { DrawingScreen() },
+        trainingScreen = { TrainingScreen(trainingViewModel) },
+        settingsScreen = { SettingsScreen() },
+    )
 }
