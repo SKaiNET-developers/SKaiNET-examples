@@ -3,7 +3,7 @@ package sk.ainet.clean.domain.model
 /**
  * Identifier for a model variant used by the demo.
  *
- * Follows PRD §3 and §12. The type is extensible: add new constants in [companion object]
+ *. The type is extensible: add new constants in [companion object]
  * or construct dynamically if needed (e.g., remote-updated models).
  */
 data class ModelId(val value: String) {
@@ -17,7 +17,7 @@ data class ModelId(val value: String) {
 }
 
 /**
- * Optional model specification placeholder (PRD §3, §12).
+ * Optional model specification placeholder.
  * Extend as needed when strategies require more detail than [ModelId].
  */
 data class ModelSpec(

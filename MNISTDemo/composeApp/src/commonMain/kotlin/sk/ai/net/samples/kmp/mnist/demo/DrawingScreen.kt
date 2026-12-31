@@ -56,14 +56,10 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ImageBitmapConfig
-import androidx.compose.ui.graphics.Paint
-import androidx.compose.ui.graphics.PaintingStyle
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import sk.ai.net.samples.kmp.mnist.demo.settings.ModelStatus
@@ -73,201 +69,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.kkon.kmp.mnist.demo.GrayScale28To28Image
 import kotlinx.coroutines.launch
-import kotlinx.io.Source
-import mnistdemo.composeapp.generated.resources.Res
-import mnistdemo.composeapp.generated.resources.img_1
-import mnistdemo.composeapp.generated.resources.img_10
-import mnistdemo.composeapp.generated.resources.img_11
-import mnistdemo.composeapp.generated.resources.img_12
-import mnistdemo.composeapp.generated.resources.img_13
-import mnistdemo.composeapp.generated.resources.img_14
-import mnistdemo.composeapp.generated.resources.img_15
-import mnistdemo.composeapp.generated.resources.img_16
-import mnistdemo.composeapp.generated.resources.img_17
-import mnistdemo.composeapp.generated.resources.img_18
-import mnistdemo.composeapp.generated.resources.img_19
-import mnistdemo.composeapp.generated.resources.img_2
-import mnistdemo.composeapp.generated.resources.img_20
-import mnistdemo.composeapp.generated.resources.img_21
-import mnistdemo.composeapp.generated.resources.img_22
-import mnistdemo.composeapp.generated.resources.img_23
-import mnistdemo.composeapp.generated.resources.img_24
-import mnistdemo.composeapp.generated.resources.img_25
-import mnistdemo.composeapp.generated.resources.img_26
-import mnistdemo.composeapp.generated.resources.img_27
-import mnistdemo.composeapp.generated.resources.img_28
-import mnistdemo.composeapp.generated.resources.img_29
-import mnistdemo.composeapp.generated.resources.img_3
-import mnistdemo.composeapp.generated.resources.img_30
-import mnistdemo.composeapp.generated.resources.img_31
-import mnistdemo.composeapp.generated.resources.img_32
-import mnistdemo.composeapp.generated.resources.img_33
-import mnistdemo.composeapp.generated.resources.img_34
-import mnistdemo.composeapp.generated.resources.img_35
-import mnistdemo.composeapp.generated.resources.img_36
-import mnistdemo.composeapp.generated.resources.img_37
-import mnistdemo.composeapp.generated.resources.img_38
-import mnistdemo.composeapp.generated.resources.img_39
-import mnistdemo.composeapp.generated.resources.img_4
-import mnistdemo.composeapp.generated.resources.img_40
-import mnistdemo.composeapp.generated.resources.img_41
-import mnistdemo.composeapp.generated.resources.img_42
-import mnistdemo.composeapp.generated.resources.img_43
-import mnistdemo.composeapp.generated.resources.img_44
-import mnistdemo.composeapp.generated.resources.img_45
-import mnistdemo.composeapp.generated.resources.img_46
-import mnistdemo.composeapp.generated.resources.img_47
-import mnistdemo.composeapp.generated.resources.img_48
-import mnistdemo.composeapp.generated.resources.img_49
-import mnistdemo.composeapp.generated.resources.img_5
-import mnistdemo.composeapp.generated.resources.img_50
-import mnistdemo.composeapp.generated.resources.img_51
-import mnistdemo.composeapp.generated.resources.img_52
-import mnistdemo.composeapp.generated.resources.img_53
-import mnistdemo.composeapp.generated.resources.img_54
-import mnistdemo.composeapp.generated.resources.img_55
-import mnistdemo.composeapp.generated.resources.img_56
-import mnistdemo.composeapp.generated.resources.img_57
-import mnistdemo.composeapp.generated.resources.img_58
-import mnistdemo.composeapp.generated.resources.img_59
-import mnistdemo.composeapp.generated.resources.img_6
-import mnistdemo.composeapp.generated.resources.img_60
-import mnistdemo.composeapp.generated.resources.img_61
-import mnistdemo.composeapp.generated.resources.img_62
-import mnistdemo.composeapp.generated.resources.img_63
-import mnistdemo.composeapp.generated.resources.img_64
-import mnistdemo.composeapp.generated.resources.img_65
-import mnistdemo.composeapp.generated.resources.img_66
-import mnistdemo.composeapp.generated.resources.img_67
-import mnistdemo.composeapp.generated.resources.img_68
-import mnistdemo.composeapp.generated.resources.img_69
-import mnistdemo.composeapp.generated.resources.img_7
-import mnistdemo.composeapp.generated.resources.img_70
-import mnistdemo.composeapp.generated.resources.img_71
-import mnistdemo.composeapp.generated.resources.img_72
-import mnistdemo.composeapp.generated.resources.img_73
-import mnistdemo.composeapp.generated.resources.img_74
-import mnistdemo.composeapp.generated.resources.img_75
-import mnistdemo.composeapp.generated.resources.img_76
-import mnistdemo.composeapp.generated.resources.img_77
-import mnistdemo.composeapp.generated.resources.img_78
-import mnistdemo.composeapp.generated.resources.img_79
-import mnistdemo.composeapp.generated.resources.img_8
-import mnistdemo.composeapp.generated.resources.img_80
-import mnistdemo.composeapp.generated.resources.img_81
-import mnistdemo.composeapp.generated.resources.img_82
-import mnistdemo.composeapp.generated.resources.img_83
-import mnistdemo.composeapp.generated.resources.img_84
-import mnistdemo.composeapp.generated.resources.img_85
-import mnistdemo.composeapp.generated.resources.img_86
-import mnistdemo.composeapp.generated.resources.img_87
-import mnistdemo.composeapp.generated.resources.img_88
-import mnistdemo.composeapp.generated.resources.img_89
-import mnistdemo.composeapp.generated.resources.img_9
-import mnistdemo.composeapp.generated.resources.img_90
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.imageResource
 import org.jetbrains.compose.resources.painterResource
-import kotlin.math.ceil
-import kotlin.math.max
 
-typealias ARGB = Int
 
-// List of image resources
-val IMAGE_RESOURCES = listOf(
-    Res.drawable.img_1,
-    Res.drawable.img_2,
-    Res.drawable.img_3,
-    Res.drawable.img_4,
-    Res.drawable.img_5,
-    Res.drawable.img_6,
-    Res.drawable.img_7,
-    Res.drawable.img_8,
-    Res.drawable.img_9,
-    Res.drawable.img_10,
-    Res.drawable.img_11,
-    Res.drawable.img_12,
-    Res.drawable.img_13,
-    Res.drawable.img_14,
-    Res.drawable.img_15,
-    Res.drawable.img_16,
-    Res.drawable.img_17,
-    Res.drawable.img_18,
-    Res.drawable.img_19,
-    Res.drawable.img_20,
-    Res.drawable.img_21,
-    Res.drawable.img_22,
-    Res.drawable.img_23,
-    Res.drawable.img_24,
-    Res.drawable.img_25,
-    Res.drawable.img_26,
-    Res.drawable.img_27,
-    Res.drawable.img_28,
-    Res.drawable.img_29,
-    Res.drawable.img_30,
-    Res.drawable.img_31,
-    Res.drawable.img_32,
-    Res.drawable.img_33,
-    Res.drawable.img_34,
-    Res.drawable.img_35,
-    Res.drawable.img_36,
-    Res.drawable.img_37,
-    Res.drawable.img_38,
-    Res.drawable.img_39,
-    Res.drawable.img_40,
-    Res.drawable.img_41,
-    Res.drawable.img_42,
-    Res.drawable.img_43,
-    Res.drawable.img_44,
-    Res.drawable.img_45,
-    Res.drawable.img_46,
-    Res.drawable.img_47,
-    Res.drawable.img_48,
-    Res.drawable.img_49,
-    Res.drawable.img_50,
-    Res.drawable.img_51,
-    Res.drawable.img_52,
-    Res.drawable.img_53,
-    Res.drawable.img_54,
-    Res.drawable.img_55,
-    Res.drawable.img_56,
-    Res.drawable.img_57,
-    Res.drawable.img_58,
-    Res.drawable.img_59,
-    Res.drawable.img_60,
-    Res.drawable.img_61,
-    Res.drawable.img_62,
-    Res.drawable.img_63,
-    Res.drawable.img_64,
-    Res.drawable.img_65,
-    Res.drawable.img_66,
-    Res.drawable.img_67,
-    Res.drawable.img_68,
-    Res.drawable.img_69,
-    Res.drawable.img_70,
-    Res.drawable.img_71,
-    Res.drawable.img_72,
-    Res.drawable.img_73,
-    Res.drawable.img_74,
-    Res.drawable.img_75,
-    Res.drawable.img_76,
-    Res.drawable.img_77,
-    Res.drawable.img_78,
-    Res.drawable.img_79,
-    Res.drawable.img_80,
-    Res.drawable.img_81,
-    Res.drawable.img_82,
-    Res.drawable.img_83,
-    Res.drawable.img_84,
-    Res.drawable.img_85,
-    Res.drawable.img_86,
-    Res.drawable.img_87,
-    Res.drawable.img_88,
-    Res.drawable.img_89,
-    Res.drawable.img_90
-)
 
 @Composable
 fun ModelInfoBanner(modelId: ModelId, status: ModelStatus) {
@@ -318,9 +125,8 @@ fun ModelInfoBanner(modelId: ModelId, status: ModelStatus) {
 }
 
 @Composable
-fun DrawingScreen(handleSource: () -> Source) {
-    // Create and remember the ViewModel with rememberSaveable to persist across recompositions
-    val viewModel = remember(handleSource) { DrawingScreenViewModel(handleSource) }
+fun DrawingScreen() {
+    val viewModel = remember { DrawingScreenViewModel() }
 
     // Load the model automatically when the screen is first displayed or when model changes
     LaunchedEffect(viewModel.selectedModelId) {
@@ -459,16 +265,7 @@ fun DrawingScreen(handleSource: () -> Source) {
                         createGrayScale28To28Image(viewModel.paths, w, h)
                     }
 
-                    grayScaledImage?.debugPrintInConsoleOutput()
-
-                    // Use the ViewModel to classify the image
-                    coroutineScope.launch {
-                        if (grayScaledImage != null) {
-                            // For now, we'll use the ViewModel's classify method with null
-                            // In a real implementation, we would pass the image bitmap
-                            viewModel.classify(grayScaledImage)
-                        }
-                    }
+                    if (grayScaledImage != null) viewModel.classify(grayScaledImage)
                 },
             )
         }
@@ -668,83 +465,4 @@ fun ButtonsPanel(
             }
         }
     }
-}
-
-fun createGrayScale28To28Image(imageBitmap: ImageBitmap): GrayScale28To28Image {
-    val image = GrayScale28To28Image()
-
-    val pixelMap = imageBitmap.toPixelMap()
-    val width = imageBitmap.width
-    val height = imageBitmap.height
-
-    val zoom = ceil(max(width, height) / 28f).toInt()
-
-    for (y in 0 until height / zoom) {
-        for (x in 0 until width / zoom) {
-            val shift = List(zoom) { row -> List(zoom) { col -> row to col } }.flatten()
-
-            val grayScale = shift
-                .map { pixelMap[x * zoom + it.first, y * zoom + it.second] }
-                .maxOfOrNull { it.toArgb().toGrayScale() } ?: 0f
-
-            image.setPixel(x, y, grayScale)
-        }
-    }
-
-    return image
-}
-
-fun createGrayScale28To28Image(
-    paths: List<Path>,
-    widthInPixel: Int,
-    heightInPixel: Int
-): GrayScale28To28Image {
-    println("createGrayScale28To28Image: $widthInPixel x $heightInPixel")
-
-    val imageBitmap = ImageBitmap(widthInPixel, heightInPixel, ImageBitmapConfig.Argb8888).apply {
-        val canvas = androidx.compose.ui.graphics.Canvas(this)
-
-        val paint = Paint().apply {
-            this.color = Color.Black
-            this.style = PaintingStyle.Stroke
-            this.strokeWidth = 10f
-        }
-
-        paths.forEach { path ->
-            canvas.drawPath(path, paint)
-        }
-    }
-
-    return GrayScale28To28Image().apply {
-
-        val pixelMap = imageBitmap.toPixelMap()
-        val width = imageBitmap.width
-        val height = imageBitmap.height
-
-        val zoom = ceil(max(width, height) / 28f).toInt()
-
-        for (y in 0 until height / zoom) {
-            for (x in 0 until width / zoom) {
-                val shift = List(zoom) { row -> List(zoom) { col -> row to col } }.flatten()
-
-                val grayScale = shift
-                    .map { pixelMap[x * zoom + it.first, y * zoom + it.second] }
-                    .maxOfOrNull { if (it.toArgb() != 0) 1f else 0f } ?: 0f
-
-                this.setPixel(x, y, grayScale)
-            }
-        }
-    }
-}
-
-fun ARGB.toGrayScale(): Float {
-    val r = (this shr 16) and 0xFF
-    val g = (this shr 8) and 0xFF
-    val b = this and 0xFF
-
-    // Standard luminance formula for grayscale
-    val gray = 0.299f * r + 0.587f * g + 0.114f * b
-
-    // Normalize to 0..1 range
-    return gray / 255f
 }

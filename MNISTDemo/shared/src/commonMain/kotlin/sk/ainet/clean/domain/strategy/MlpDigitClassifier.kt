@@ -7,7 +7,7 @@ import sk.ainet.clean.domain.port.InferenceModule
 import sk.ainet.clean.domain.port.ModelWeightsRepository
 
 /**
- * MLP strategy implementation of DigitClassifier (PRD §3).
+ * MLP strategy implementation of DigitClassifier.
  */
 class MlpDigitClassifier(
     private val inference: InferenceModule,

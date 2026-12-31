@@ -7,7 +7,7 @@ import sk.ainet.clean.data.source.ModelWeightsDataSource
 import sk.ainet.clean.domain.model.ModelId
 import sk.ainet.clean.domain.port.ModelWeightsRepository
 
-/** Repository composition following PRD §4 resolution order: cache → local → remote. */
+/** Repository composition resolution order: cache → local → remote. */
 class ModelWeightsRepositoryImpl(
     private val cache: ModelWeightsCacheDataSource?,
     private val local: ModelWeightsDataSource?,

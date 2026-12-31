@@ -3,7 +3,7 @@ package sk.ainet.clean.domain.port
 import sk.ainet.clean.data.image.GrayScale28To28Image
 
 /**
- * Domain-facing inference engine port (PRD §8).
+ * Domain-facing inference engine port.
  * Adapters will wrap concrete skainet Modules and implement this interface.
  */
 interface InferenceModule {

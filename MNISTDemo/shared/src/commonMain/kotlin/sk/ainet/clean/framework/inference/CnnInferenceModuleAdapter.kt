@@ -9,7 +9,7 @@ import sk.ainet.lang.nn.Module
 import sk.ainet.lang.types.FP32
 
 /**
- * CNN adapter that wraps a sk.ai.net.nn.Module and exposes the InferenceModule port (PRD §8).
+ * CNN adapter that wraps a sk.ai.net.nn.Module and exposes the InferenceModule port.
  *
  * Primary constructor is testing-friendly: it accepts function delegates for load and infer.
  * Use [fromModule] to construct an adapter backed by a real CNN Module.

@@ -12,18 +12,13 @@ import androidx.lifecycle.viewModelScope
 import sk.ainet.clean.data.image.GrayScale28To28Image
 import sk.ainet.clean.di.ServiceLocator
 import sk.ainet.clean.domain.model.ModelId
-import sk.ainet.clean.domain.port.DigitClassifier
+import sk.ainet.clean.domain.usecase.ClassifyDigit
+import sk.ainet.clean.domain.usecase.LoadModel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.StateFlow
 import sk.ai.net.samples.kmp.mnist.demo.settings.AppSettings
 import sk.ai.net.samples.kmp.mnist.demo.settings.ModelStatus
-import kotlinx.io.Source
 
-class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
-
-    // Keep the old parameter for backward compatibility with the UI, but no longer used directly.
-    @Suppress("UnusedPrivateMember")
-    private val handleSourceFn = handleSource
+class DrawingScreenViewModel : ViewModel() {
 
     // Selected model (default to MLP). Exposed to UI for selection.
     var selectedModelId by mutableStateOf(ModelId.MLP_MNIST)
@@ -36,17 +31,23 @@ class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
     // Available model options for the selector
     val availableModelIds: List<ModelId> = listOf(ModelId.CNN_MNIST, ModelId.MLP_MNIST)
 
-    // Clean-architecture DigitClassifier obtained via ServiceLocator (PRD §6)
-    // Initialize with a placeholder; will be properly set in init based on AppSettings
-    private var classifier: DigitClassifier = ServiceLocator.provideDigitClassifier(ModelId.MLP_MNIST)
+    // The screen talks to the two use cases only. Both work on one classifier, which is replaced
+    // when another model is selected or the weights of the selected one change.
+    private lateinit var loadModelUseCase: LoadModel
+    private lateinit var classifyDigit: ClassifyDigit
+
+    private fun useClassifierFor(modelId: ModelId) {
+        val classifier = ServiceLocator.provideDigitClassifier(modelId)
+        loadModelUseCase = LoadModel(classifier)
+        classifyDigit = ClassifyDigit(classifier)
+    }
 
     init {
         // Sync initial values from AppSettings
         selectedModelId = AppSettings.selectedModelId.value
         selectedModelStatus = AppSettings.getModelStatus(selectedModelId)
 
-        // IMPORTANT: Create the correct classifier for the initial model from AppSettings
-        classifier = ServiceLocator.provideDigitClassifier(selectedModelId)
+        useClassifierFor(selectedModelId)
 
         // Observe changes from settings and update classifier accordingly
         viewModelScope.launch {
@@ -65,7 +66,7 @@ class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
                 val newStatus = statuses[selectedModelId] ?: ModelStatus.PRETRAINED
                 if (newStatus != selectedModelStatus) {
                     selectedModelStatus = newStatus
-                    classifier = ServiceLocator.provideDigitClassifier(selectedModelId)
+                    useClassifierFor(selectedModelId)
                     isModelLoaded = false
                     classificationResult = null
                     loadModel()
@@ -96,12 +97,12 @@ class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
     var lastOffset by mutableStateOf<Offset?>(null)
         private set
 
-    // Load the model for the current selection via the clean DigitClassifier port
+    // Load the model for the current selection
     fun loadModel() {
         if (isModelLoaded) return
         viewModelScope.launch {
             try {
-                classifier.loadModel(selectedModelId)
+                loadModelUseCase(selectedModelId)
                 isModelLoaded = true
             } catch (e: Exception) {
                 classificationResult = "Model load error: ${e.message}"
@@ -114,8 +115,7 @@ class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
         if (selectedModelId == modelId) return
         selectedModelId = modelId
         selectedModelStatus = AppSettings.getModelStatus(modelId)
-        // New strategy instance for the selected model
-        classifier = ServiceLocator.provideDigitClassifier(selectedModelId)
+        useClassifierFor(selectedModelId)
         // Force reload for the new model
         isModelLoaded = false
         classificationResult = null
@@ -187,11 +187,10 @@ class DrawingScreenViewModel(handleSource: () -> Source) : ViewModel() {
 
         viewModelScope.launch {
             try {
-                val result = classifier.classify(image)
+                val result = classifyDigit(image)
                 classificationResult = "Predicted digit: $result"
             } catch (e: Exception) {
                 classificationResult = "Classification error: ${e.message}"
-                println("Classification error: ${e.message}")
             }
         }
     }

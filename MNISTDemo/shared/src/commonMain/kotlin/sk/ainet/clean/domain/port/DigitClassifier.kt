@@ -4,7 +4,7 @@ import sk.ainet.clean.data.image.GrayScale28To28Image
 import sk.ainet.clean.domain.model.ModelId
 
 /**
- * Domain-facing classifier capability (PRD §2).
+ * Domain-facing classifier capability.
  * Implementations should rely on [InferenceModule] and receive weights via repository/use case.
  */
 interface DigitClassifier {

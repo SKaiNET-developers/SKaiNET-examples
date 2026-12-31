@@ -18,7 +18,10 @@ enum class ModelStatus {
  * Minimal solution to support model selection from Settings.
  */
 object AppSettings {
-    private val _selectedModelId = MutableStateFlow(ModelId.MLP_MNIST)
+    /** The model the app starts with, and the one Settings resets to. */
+    val DEFAULT_MODEL: ModelId = ModelId.MLP_MNIST
+
+    private val _selectedModelId = MutableStateFlow(DEFAULT_MODEL)
     val selectedModelId: StateFlow<ModelId> = _selectedModelId.asStateFlow()
 
     // Status for each model

@@ -41,6 +41,7 @@ jobs:
       # The shared tests run the Training tab's default run with a seed and check losses, validation
       # accuracy, the best epoch and the watched layers. They run on the JVM and, as JavaScript and
       # as Wasm, in headless Chrome, so training in the browser is tested and not only compiled.
+      # The desktop test draws every screen without a window and classifies with the shipped model.
       # The last task checks that the web app itself still compiles.
       - name: Build and test
         working-directory: MNISTDemo
@@ -49,5 +50,6 @@ jobs:
             :shared:jvmTest \
             :shared:jsBrowserTest \
             :shared:wasmJsBrowserTest \
+            :composeApp:desktopTest \
             :composeApp:compileKotlinWasmJs \
             --console=plain

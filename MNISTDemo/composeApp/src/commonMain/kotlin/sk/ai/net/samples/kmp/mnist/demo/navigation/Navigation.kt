@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.io.Source
 
 /**
  * Enum representing the different screens in the application
@@ -22,18 +21,13 @@ enum class Screen {
  */
 class NavigationState {
     var currentScreen by mutableStateOf(Screen.HOME)
-    var handleSource: (() -> Source)? = null
 }
 
 /**
  * Composable function to provide navigation state to the application
  */
 @Composable
-fun rememberNavigationState(handleSource: () -> Source): NavigationState {
-    val navigationState = remember { NavigationState() }
-    navigationState.handleSource = handleSource
-    return navigationState
-}
+fun rememberNavigationState(): NavigationState = remember { NavigationState() }
 
 /**
  * Composable function to navigate to a screen
@@ -42,15 +36,13 @@ fun rememberNavigationState(handleSource: () -> Source): NavigationState {
 fun NavigationHost(
     navigationState: NavigationState,
     homeScreen: @Composable () -> Unit,
-    drawingScreen: @Composable (() -> Source) -> Unit,
+    drawingScreen: @Composable () -> Unit,
     trainingScreen: @Composable () -> Unit,
     settingsScreen: @Composable () -> Unit
 ) {
     when (navigationState.currentScreen) {
         Screen.HOME -> homeScreen()
-        Screen.DRAWING -> {
-            navigationState.handleSource?.let { drawingScreen(it) }
-        }
+        Screen.DRAWING -> drawingScreen()
         Screen.TRAINING -> trainingScreen()
         Screen.SETTINGS -> settingsScreen()
     }

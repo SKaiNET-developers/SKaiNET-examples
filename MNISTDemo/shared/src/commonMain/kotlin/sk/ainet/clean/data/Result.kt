@@ -1,7 +1,7 @@
 package sk.ainet.clean.data
 
 /**
- * Result/Error model for repository/data-source operations (PRD §9).
+ * Result/Error model for repository/data-source operations.
  */
 sealed class RepositoryError(message: String? = null, cause: Throwable? = null) : Exception(message, cause) {
     class NotFound(val modelId: String, msg: String = "Weights not found for modelId=$modelId") : RepositoryError(msg)

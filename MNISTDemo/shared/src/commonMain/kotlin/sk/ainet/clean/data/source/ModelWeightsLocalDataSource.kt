@@ -3,7 +3,7 @@ package sk.ainet.clean.data.source
 import sk.ainet.clean.data.io.ResourceReader
 import sk.ainet.clean.domain.model.ModelId
 
-/** Reads model weights from bundled assets/resources (PRD §4, §7). */
+/** Reads model weights from bundled assets/resources. */
 class ModelWeightsLocalDataSource(
     private val resourceReader: ResourceReader,
     private val pathResolver: (ModelId) -> String,

@@ -2,7 +2,7 @@ package sk.ainet.clean.data.source
 
 import sk.ainet.clean.domain.model.ModelId
 
-/** Simple in-memory cache (optional per PRD §4). */
+/** Simple in-memory cache (optional). */
 class ModelWeightsCacheDataSource : ModelWeightsDataSource {
     private val map = mutableMapOf<String, ByteArray>()
 
