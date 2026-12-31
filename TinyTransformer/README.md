@@ -1,5 +1,7 @@
 # Tiny Transformer — KI-ENNA (Kotlin Multiplatform Sample)
 
+▶️ **[Open the live demo](https://examples.skainet.sk/tinytransformer/)** It runs in your browser, nothing to install.
+
 Train a **tiny decoder-only transformer language model live in the app** — on Android, iOS,
 Desktop, and directly **in the browser** (Kotlin/Wasm and JS). Everything runs on-device with
 [SKaiNET](https://github.com/SKaiNET-developers/SKaiNET): the word-level tokenizer, the

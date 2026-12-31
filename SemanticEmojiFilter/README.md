@@ -1,5 +1,7 @@
 # Semantic Emoji Filter
 
+▶️ **[Open the live demo](https://examples.skainet.sk/semanticemojifilter/)** It runs in your browser, nothing to install.
+
 Type what you mean, get the emoji. A Compose Multiplatform app (Android, Desktop, Web) that ranks
 a bilingual catalog of about 200 emoji by the meaning of a free-text query, on-device, with
 SKaiNET. Desktop and Android add a second stage in which a typed decision model re-checks the top

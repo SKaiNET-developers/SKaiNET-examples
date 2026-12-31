@@ -1,5 +1,7 @@
 # LayaMoE — domain experts on top of Laya
 
+▶️ **[Open the live demo](https://examples.skainet.sk/layamoe/)** It runs in your browser, nothing to install.
+
 One shared Laya encoder, small expert heads fine-tuned for a group of domains, and a router that
 picks one head per request. Ask typed questions about any text — a `choice`, a `score`, a yes/no
 `noul` probability — and get calibrated answers from the head that knows the domain, with the

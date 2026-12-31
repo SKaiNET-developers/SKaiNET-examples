@@ -1,5 +1,7 @@
 # MNIST Demo
 
+▶️ **[Open the live demo](https://examples.skainet.sk/mnistdemo/)** It runs in your browser, nothing to install.
+
 Draw a digit and a neural network says which one it is. Train that network on MNIST on your own device, in the
 app or in the browser, and use the trained weights at once. One Kotlin codebase for Android, desktop and the web
 (Wasm), built with [SKaiNET](https://github.com/SKaiNET-developers/SKaiNET) and Compose Multiplatform.
