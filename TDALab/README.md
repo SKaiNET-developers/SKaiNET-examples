@@ -1,5 +1,7 @@
 # TDA Lab — SKaiNET example
 
+▶️ **[Open the live demo](https://examples.skainet.sk/tdalab/)** It runs in your browser, nothing to install.
+
 Interactive **topological data analysis** on a 2-D point cloud: grow the Vietoris-Rips radius ε
 with a slider and watch edges appear, components merge, loops open and close, and the
 persistence barcode fill in. One Kotlin codebase for Android, iOS, Desktop (JVM) and the

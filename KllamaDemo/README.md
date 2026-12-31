@@ -1,5 +1,7 @@
 # KllamaDemo — Transformer Explainer on SKaiNET
 
+▶️ **[Open the live demo](https://examples.skainet.sk/kllamademo/)** It runs in your browser, nothing to install.
+
 A Compose Multiplatform / KMP / SKaiNET analog of the
 [Polo Club Transformer Explainer](https://poloclub.github.io/transformer-explainer/),
 running fully in the browser (and on JVM desktop, Android, iOS). The app

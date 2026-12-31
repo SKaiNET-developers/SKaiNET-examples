@@ -1,5 +1,7 @@
 # Kernel Race
 
+▶️ **[Open the live demo](https://examples.skainet.sk/kernelrace/)** It runs in your browser, nothing to install.
+
 On-device LLM chat, accelerated by SKaiNET's hand-written ARM NEON kernels on Android — with a
 built-in **NEON vs scalar** comparison so you can measure the difference on your own phone. The
 same Kotlin codebase also runs on Desktop and in the browser (WebAssembly), where it shows the

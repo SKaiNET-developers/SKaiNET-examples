@@ -1,5 +1,7 @@
 # GloVe Embeddings — SKaiNET example
 
+▶️ **[Open the live demo](https://examples.skainet.sk/gloveembeddings/)** It runs in your browser, nothing to install.
+
 Companion code for the article `glove.md` ("Explaining GloVe Embeddings with SKaiNET and
 Kotlin"), plus an offline Compose Multiplatform app that explores word vectors.
 
